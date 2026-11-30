@@ -87,6 +87,15 @@ def test_lambda_handler_answers_api_gateway(lambda_api, capsys):
     assert 'id=synthetic-request' in capsys.readouterr().out
 
 
+def test_a_path_beyond_latin_1_reaches_flask(lambda_api):
+    # A path holding "ě", as a user lookup's can, made werkzeug fail before
+    # Flask, since it reads paths as Latin-1: the gateway answered 500.
+    response = lambda_api(http_api_event('GET', f"/process/{package_id('x')}/user/Odstraněný"), None)
+
+    # Flask's answer to a lookup without the package's key.
+    assert response['statusCode'] == 401
+
+
 def test_package_goes_from_api_gateway_through_sqs_and_ecs_to_the_worker(
         lambda_api, queue, forwarder, upstream, postgres, s3, monkeypatch):
     sqs, queue_url = queue
