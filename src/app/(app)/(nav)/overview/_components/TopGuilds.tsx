@@ -7,7 +7,7 @@ import AvatarCard from "~/components/data/AvatarCard";
 import useTopGuildsData from "~/hooks/data/use-top-guilds-data";
 import useWidgetAPI from "~/hooks/use-widget-api";
 import { firstCharFromUnicode } from "~/utils";
-import { iconColor } from "~/utils/discord";
+import { guildName, iconColor } from "~/utils/discord";
 import { useTranslation } from "~/i18n/client";
 import DiscordImage from "~/components/DiscordImage";
 
@@ -32,7 +32,7 @@ function GuildCard({
   return (
     <AvatarCard
       id={id}
-      name={guild.guild_name}
+      name={guildName(guild, t)}
       messages={guild.message_count}
       rank={guild.rank}
       href={{
@@ -59,7 +59,7 @@ function GuildCard({
               backgroundColor: iconColor(guild.guild_id),
             }}
           >
-            <div>{firstCharFromUnicode(guild.guild_name)}</div>
+            <div>{firstCharFromUnicode(guildName(guild, t))}</div>
           </div>
         )
       }

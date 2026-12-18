@@ -57,7 +57,11 @@ Until October 2026 the API's worker processed packages in Python. The app still 
 - `message_sent` also counts, with no guild, the messages of a channel that is neither a DM nor a guild channel, a group DM or a channel of a server the owner left, which exports write without its server, since `0.3.0`: the worker dropped them, though they were sent.
 - Group DMs have tables of their own, since `0.4.0`: `group_dm_channels_data` holds each group's name in its `channel.json`, NULL when nobody named it, its member count, deleted accounts included, and its message count, and `group_dm_members` its members with a user id, a friend with their username, anyone else with the name of the owner's DM with them. A group DM is a channel typed `GROUP_DM` or 3, or, with no type, one with no guild listing other than two recipients.
 - A group DM of two isn't in `dm_channels_data`, where the worker wrote it as a DM with the other member under the group's name, since `0.4.0`.
-- `package_version` is `0.4.0` instead of the worker's `0.1.0`, so that the app can tell a database without these.
+- `message_sent` also counts the messages of a channel the export has no folder for, most likely deleted, from the stream's `send_message` events, since `0.5.0`. A message is counted once by its id, since exports repeat some of these lines, in the hour Discord made the id, and replies, which fire no `send_message`, are missed.
+  - Such a channel of a guild gets a `guild_channels_data` row named `deleted-channel` and counts in its guild's total; one of a DM or a group counts only in `message_sent`.
+  - Its guild, when the servers index lacks it, gets a `guilds` row named `Unknown server`.
+  - Both tables have one more column, `from_activity`, 1 for these rows and 0 for the others.
+- `package_version` is `0.5.0` instead of the worker's `0.1.0`, so that the app can tell a database without these.
 
 ## License
 

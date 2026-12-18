@@ -6,7 +6,11 @@ import type {
   Guild,
   GuildChannelsData,
 } from "~/types/sql";
-import { carriesEvent, countsGuildMembers } from "./_availability";
+import {
+  carriesEvent,
+  countsGuildMembers,
+  fromActivityColumn,
+} from "./_availability";
 import { groupDays } from "./_chart";
 import { topLocalHour, type DayHourCount } from "./_hours";
 import { useDataSources } from "./_shared";
@@ -31,7 +35,8 @@ export default function useGuildData({ guildID }: { guildID: string }) {
     SELECT
       guild_name,
       guild_id,
-      total_message_count
+      total_message_count,
+      ${fromActivityColumn(sql, "guilds")} AS from_activity
     FROM guilds
     WHERE guild_id = '${guildID}'
     LIMIT 1;
@@ -129,7 +134,10 @@ export default function useGuildData({ guildID }: { guildID: string }) {
 
   function getTopChannels() {
     const { data, hasError } = sql<
-      Pick<GuildChannelsData, "channel_name" | "channel_id" | "guild_id"> &
+      Pick<
+        GuildChannelsData,
+        "channel_name" | "channel_id" | "guild_id" | "from_activity"
+      > &
         Pick<Guild, "guild_name"> & {
           message_count: number;
         }
@@ -139,6 +147,7 @@ export default function useGuildData({ guildID }: { guildID: string }) {
         channel_id,
         c.guild_id,
         g.guild_name,
+        ${fromActivityColumn(sql, "c")} AS from_activity,
         SUM(a.occurence_count) AS message_count    
       FROM guild_channels_data c
       JOIN activity a

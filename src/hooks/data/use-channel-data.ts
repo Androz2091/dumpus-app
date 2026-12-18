@@ -3,6 +3,7 @@
 import {
   countsChannelOpenings,
   countsReactions,
+  fromActivityColumn,
 } from "~/hooks/data/_availability";
 import { groupDays } from "~/hooks/data/_chart";
 import { topLocalHour, type DayHourCount } from "~/hooks/data/_hours";
@@ -26,12 +27,16 @@ export default function useChannelData({ channelID }: { channelID: string }) {
 
   function getChannel() {
     const { data, hasError } = sql<
-      Pick<GuildChannelsData, "channel_name" | "channel_id" | "guild_id">
+      Pick<
+        GuildChannelsData,
+        "channel_name" | "channel_id" | "guild_id" | "from_activity"
+      >
     >`
       SELECT
         channel_name,
         channel_id,
-        guild_id
+        guild_id,
+        ${fromActivityColumn(sql, "guild_channels_data")} AS from_activity
       FROM guild_channels_data
       WHERE channel_id = '${channelID}'
       LIMIT 1;
@@ -45,7 +50,8 @@ export default function useChannelData({ channelID }: { channelID: string }) {
       SELECT
         guild_name,
         guild_id,
-        total_message_count
+        total_message_count,
+        ${fromActivityColumn(sql, "guilds")} AS from_activity
       FROM guilds
       WHERE guild_id = '${guildID}'
       LIMIT 1;

@@ -501,6 +501,12 @@
     "members": "Membres",
     "unknownMember": "Utilisateur inconnu"
   },
+  "fromActivity": {
+    "deletedChannel": "salon-supprimé",
+    "unknownServer": "Serveur inconnu",
+    "channelNote": "Ce salon n'est pas dans votre export : il a sans doute été supprimé. Ses messages sont comptés d'après votre activité, qui ne compte pas les réponses : le vrai nombre peut être plus élevé.",
+    "serverNote": "Ce serveur n'est pas dans votre export : vous l'avez quitté ou il a été supprimé. Les messages de ses salons supprimés sont comptés d'après votre activité, qui ne compte pas les réponses : le vrai nombre peut être plus élevé."
+  },
   "nav": {
     "overview": "Aperçu",
     "top": "Classement",

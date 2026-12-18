@@ -482,6 +482,12 @@
     "members": "Members",
     "unknownMember": "Unknown user"
   },
+  "fromActivity": {
+    "deletedChannel": "deleted-channel",
+    "unknownServer": "Unknown server",
+    "channelNote": "This channel isn't in your export, so it was most likely deleted. Its messages are counted from your activity, which leaves out replies, so the real count can be higher.",
+    "serverNote": "This server isn't in your export: you left it or it was deleted. The messages of its deleted channels are counted from your activity, which leaves out replies, so the real count can be higher."
+  },
   "nav": {
     "overview": "Overview",
     "top": "Top",

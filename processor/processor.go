@@ -15,6 +15,7 @@ import (
 	"io"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,12 +36,13 @@ const (
 var ErrMissingUserData = errors.New(string(CodeMissingUserData))
 
 // PackageVersion is written to `package_data`. The app reads `channel_opened`
-// counts only from 0.2.0, member counts only from 0.3.0, and group DMs only
-// from 0.4.0, the first versions to write them. The API reads this line too,
+// counts only from 0.2.0, member counts only from 0.3.0, group DMs only from
+// 0.4.0, and the channels and servers counted from activity only from 0.5.0,
+// the first versions to write them. The API reads this line too,
 // with `current_processor_version` in `api/src/util.py`: a major or minor bump
 // makes the app offer a reprocess to everyone whose package is under 30 days
 // old.
-const PackageVersion = "0.4.0"
+const PackageVersion = "0.5.0"
 
 // Options configure Process.
 type Options struct {
@@ -152,6 +154,7 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 				workers:   max(workers-1, 1),
 				lineBytes: lim.lineBytes,
 				events:    lim.eventLimit(size),
+				exported:  exportedChannels(&l),
 			})
 			if err != nil {
 				return err
@@ -201,6 +204,18 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	rep.Counts.VoiceSessions = len(m.VoiceSessions)
 	rep.Counts.ActivityRows = len(m.Activity)
 	return m, nil
+}
+
+// exportedChannels are the ids of the export's channel folders, those left
+// out as duplicates included.
+func exportedChannels(l *layout) map[string]struct{} {
+	ids := make(map[string]struct{}, len(l.channels)+len(l.duplicates))
+	for _, path := range slices.Concat(l.channels, l.duplicates) {
+		if id, _, ok := messagesEntryFor(path); ok {
+			ids[id] = struct{}{}
+		}
+	}
+	return ids
 }
 
 // insecurePaths counts the names `archive/zip` rejects when

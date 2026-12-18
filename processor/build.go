@@ -90,12 +90,49 @@ func buildModel(packageID string, own owner, rels []relationship, pf *packageFil
 			totals[*c.guildID] += c.total
 		}
 	}
+
+	// A channel the export lacks, most likely deleted, has its messages
+	// counted from its `send_message` events, and a page when it was in a
+	// guild. Those of a DM or a group only count in the totals.
+	sentGuilds := map[string]bool{}
+	for _, c := range sentChannels(act) {
+		var guildID *string
+		if c.server != "" {
+			sentGuilds[c.server] = true
+			guildID = new(c.server)
+			m.GuildChannels = append(m.GuildChannels, GuildChannel{
+				ChannelID:         c.id,
+				GuildID:           guildID,
+				ChannelName:       deletedChannelName,
+				TotalMessageCount: c.total,
+				FromActivity:      true,
+			})
+			totals[c.server] += c.total
+		}
+		for _, hour := range slices.Sorted(maps.Keys(c.hours)) {
+			day, h := hourParts(hour)
+			m.Activity = append(m.Activity, Activity{
+				EventName: "message_sent", Day: day, Hour: h, OccurrenceCount: c.hours[hour],
+				ChannelID: new(c.id), GuildID: guildID,
+			})
+		}
+	}
+
 	members := make(map[string]*int64, len(act.guildSizes))
 	for id, s := range act.guildSizes {
 		members[act.names.str(id)] = &s.members
 	}
+	indexed := make(map[string]bool, len(pf.guilds))
 	for _, g := range pf.guilds {
+		indexed[g.id] = true
 		m.Guilds = append(m.Guilds, Guild{GuildID: g.id, GuildName: g.name, TotalMessageCount: totals[g.id], MemberCount: members[g.id]})
+	}
+	// A guild known only from those events, which the owner left or which
+	// was deleted, gets a row of its own.
+	for _, id := range slices.Sorted(maps.Keys(sentGuilds)) {
+		if !indexed[id] {
+			m.Guilds = append(m.Guilds, Guild{GuildID: id, GuildName: new(unknownServerName), TotalMessageCount: totals[id], MemberCount: members[id], FromActivity: true})
+		}
 	}
 
 	m.Payments = pf.payments
@@ -119,6 +156,50 @@ func buildModel(packageID string, own owner, rels []relationship, pf *packageFil
 		ActivityStream:   stream,
 	}
 	return m
+}
+
+// The names of the rows counted from activity, which the app shows as they are
+// in versions before 0.5.0; later versions show their own.
+const (
+	deletedChannelName = "deleted-channel"
+	unknownServerName  = "Unknown server"
+)
+
+// sentChannel is a channel the export lacks, with the messages counted from
+// its `send_message` events.
+type sentChannel struct {
+	id, server string // server is "" for a DM or a group
+	hours      map[int64]int64
+	total      int64
+}
+
+// sentChannels gathers the messages of act.sent by channel, ordered by id. A
+// message is counted in the hour its id was made.
+func sentChannels(act *activityAgg) []*sentChannel {
+	byID := map[string]*sentChannel{}
+	for _, msg := range act.sent {
+		id := act.names.str(msg.channel)
+		c := byID[id]
+		if c == nil {
+			c = &sentChannel{id: id, hours: map[int64]int64{}}
+			byID[id] = c
+		}
+		if c.server == "" && msg.server != 0 {
+			c.server = act.names.str(msg.server)
+		}
+		c.hours[snowflakeHour(msg.id)]++
+		c.total++
+	}
+	return slices.SortedFunc(maps.Values(byID), func(a, b *sentChannel) int { return cmp.Compare(a.id, b.id) })
+}
+
+// discordEpochMS is the Unix time, in milliseconds, of a snowflake's 0.
+const discordEpochMS = 1420070400000
+
+// snowflakeHour is the hour since the epoch, in UTC, in which Discord made id.
+func snowflakeHour(id uint64) int64 {
+	ms := int64(id>>22) + discordEpochMS
+	return floorDiv(ms, secondsPerHour*1000)
 }
 
 // groupMembers gives a friend their username, display name and avatar, the
