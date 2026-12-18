@@ -104,6 +104,7 @@ function fillSeries(
 }
 
 function handleOf(name: string) {
+  if (!name) return "";
   // New usernames are unique and come with a `#0` tag in old exports.
   const [username, tag] = name.split("#");
   return tag && !/^0+$/.test(tag) ? name : `@${username}`;

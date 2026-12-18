@@ -6,9 +6,10 @@ import { useState } from "react";
 import Button from "~/components/Button";
 import Section from "~/components/Section";
 import DetailCard from "~/components/data/DetailCard";
+import { ownerName } from "~/hooks/data/use-user-data";
 import useDeletePackage from "~/hooks/use-delete-package";
 import usePackageAPI from "~/hooks/use-package-api";
-import { useSelectedPackage } from "~/stores";
+import { useAppStore, useSelectedPackage } from "~/stores";
 import { formatDate } from "~/utils/format";
 import useCopy from "../_hooks/use-copy";
 
@@ -19,9 +20,11 @@ export default function PackageDetails() {
   const api = usePackageAPI({ baseURL: selectedPackage?.backendURL });
   const copy = useCopy();
   const [deleting, setDeleting] = useState(false);
+  const usersCache = useAppStore(({ usersCache }) => usersCache);
 
   // During reset
   if (!selectedPackage) return null;
+  const owner = ownerName(selectedPackage, usersCache);
 
   async function onDelete() {
     setDeleting(true);
@@ -72,8 +75,8 @@ export default function PackageDetails() {
           rightIcon={ClipboardDocumentIcon}
         />
         <DetailCard
-          onClick={() => copy(selectedPackage.package_owner_name)}
-          title={selectedPackage.package_owner_name}
+          onClick={() => copy(owner)}
+          title={owner}
           description={t("settings.packageDetails.discordUser")}
           reverseTexts
           rightIcon={ClipboardDocumentIcon}

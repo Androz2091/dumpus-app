@@ -9,6 +9,7 @@ import Button from "~/components/Button";
 import Section from "~/components/Section";
 import { afterNextPaint } from "~/components/after-paint";
 import DetailCard from "~/components/data/DetailCard";
+import { ownerName } from "~/hooks/data/use-user-data";
 import useSQLInit from "~/hooks/use-sql-init";
 import useToast from "~/hooks/use-toast";
 import { useTranslation } from "~/i18n/client";
@@ -38,6 +39,7 @@ export default function PackageSwitch() {
   const getUnselectedPackages = useAppStore(
     ({ config }) => config.getUnselectedPackages,
   );
+  const usersCache = useAppStore(({ usersCache }) => usersCache);
   const unselectedPackages = getUnselectedPackages(
     packages,
     switching ? switching.from : selectedID,
@@ -51,11 +53,11 @@ export default function PackageSwitch() {
       <div className="grid grid-cols-1 gap-2 px-2 sm:grid-cols-2">
         {unselectedPackages
           .map((e, i) => ({ ...e, rank: i + 1 }))
-          .map(({ id, rank, package_owner_name, dateAdded }) => (
+          .map(({ id, rank, dateAdded, ...pkg }) => (
             <DetailCard.WithRank
               key={rank}
               rank={rank}
-              title={package_owner_name}
+              title={ownerName(pkg, usersCache)}
               description={t("settings.packageSwitch.description", {
                 date: formatDate(dateAdded, {
                   hour: false,
