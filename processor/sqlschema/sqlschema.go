@@ -14,10 +14,10 @@ import (
 
 // Tables are the statements that create the tables. The DDL is the worker's
 // text as is, so `sqlite_master` reads the same,
-// except for the columns the worker never wrote, `package_data.activity_stream`
-// and `guilds.member_count`, each added after the worker's own, and the tables
-// it never wrote, `group_dm_channels_data` and `group_dm_members`, added after
-// its tables.
+// except for the columns the worker never wrote, `package_data.activity_stream`,
+// `guilds.member_count` and the two `from_activity`, each added after the
+// worker's own, and the tables it never wrote, `group_dm_channels_data` and
+// `group_dm_members`, added after its tables.
 var Tables = []string{`
         CREATE TABLE activity (
             event_name TEXT NOT NULL,
@@ -50,6 +50,7 @@ var Tables = []string{`
             guild_id TEXT NOT NULL,
             total_message_count INTEGER NOT NULL,
             total_voice_channel_duration INTEGER NOT NULL,
+            from_activity BOOLEAN NOT NULL DEFAULT 0,
             PRIMARY KEY (channel_id)
         )
     `, `
@@ -58,6 +59,7 @@ var Tables = []string{`
             guild_name TEXT NOT NULL,
             total_message_count INTEGER NOT NULL,
             member_count INTEGER,
+            from_activity BOOLEAN NOT NULL DEFAULT 0,
             PRIMARY KEY (guild_id)
         )
     `, `
@@ -140,10 +142,7 @@ type Insert struct {
 // rather than the `'1617712440.0'` of a bound float.
 func Inserts(m *processor.Model) []Insert {
 	pk := m.Package
-	partial := int64(0)
-	if pk.IsPartial {
-		partial = 1
-	}
+	partial := flag(pk.IsPartial)
 	return []Insert{{"dm_channels_data", `INSERT INTO dm_channels_data
         (channel_id, dm_user_id, user_name, display_name, user_avatar_url, total_message_count, total_voice_channel_duration, sentiment_score)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, len(m.DMChannels), func(i int) ([]driver.Value, error) {
@@ -153,10 +152,10 @@ func Inserts(m *processor.Model) []Insert {
 			r.TotalMessageCount, r.TotalVoiceChannelDuration, r.SentimentScore,
 		}, nil
 	}}, {"guild_channels_data", `INSERT INTO guild_channels_data
-        (channel_id, guild_id, channel_name, total_message_count, total_voice_channel_duration)
-        VALUES (?, ?, ?, ?, ?)`, len(m.GuildChannels), func(i int) ([]driver.Value, error) {
+        (channel_id, guild_id, channel_name, total_message_count, total_voice_channel_duration, from_activity)
+        VALUES (?, ?, ?, ?, ?, ?)`, len(m.GuildChannels), func(i int) ([]driver.Value, error) {
 		r := m.GuildChannels[i]
-		return []driver.Value{r.ChannelID, str(r.GuildID), r.ChannelName, r.TotalMessageCount, r.TotalVoiceChannelDuration}, nil
+		return []driver.Value{r.ChannelID, str(r.GuildID), r.ChannelName, r.TotalMessageCount, r.TotalVoiceChannelDuration, flag(r.FromActivity)}, nil
 	}}, {"activity", `INSERT INTO activity
         (event_name, day, hour, occurence_count, associated_channel_id, associated_guild_id, associated_user_id, extra_field_1, extra_field_2)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, len(m.Activity), func(i int) ([]driver.Value, error) {
@@ -166,10 +165,10 @@ func Inserts(m *processor.Model) []Insert {
 			str(r.UserID), str(r.ExtraField1), str(r.ExtraField2),
 		}, nil
 	}}, {"guilds", `INSERT INTO guilds
-        (guild_id, guild_name, total_message_count, member_count)
-        VALUES (?, ?, ?, ?)`, len(m.Guilds), func(i int) ([]driver.Value, error) {
+        (guild_id, guild_name, total_message_count, member_count, from_activity)
+        VALUES (?, ?, ?, ?, ?)`, len(m.Guilds), func(i int) ([]driver.Value, error) {
 		r := m.Guilds[i]
-		return []driver.Value{r.GuildID, str(r.GuildName), r.TotalMessageCount, integer(r.MemberCount)}, nil
+		return []driver.Value{r.GuildID, str(r.GuildName), r.TotalMessageCount, integer(r.MemberCount), flag(r.FromActivity)}, nil
 	}}, {"payments", `INSERT INTO payments
         (payment_id, payment_date, payment_amount, payment_currency, payment_description)
         VALUES (?, ?, ?, ?, ?)`, len(m.Payments), func(i int) ([]driver.Value, error) {
@@ -219,6 +218,13 @@ func str(p *string) driver.Value {
 		return nil
 	}
 	return *p
+}
+
+func flag(b bool) int64 {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 func integer(p *int64) driver.Value {

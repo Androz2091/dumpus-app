@@ -1,10 +1,11 @@
 "use client";
 
 import { SQL_DEFAULT_LIMIT } from "~/constants";
+import { fromActivityColumn } from "./_availability";
 import { sqlOffset, useDataSources } from "./_shared";
 import type { Guild } from "~/types/sql";
 
-type Row = Pick<Guild, "guild_name" | "guild_id"> & {
+type Row = Pick<Guild, "guild_name" | "guild_id" | "from_activity"> & {
   message_count: number;
   total?: number;
 };
@@ -21,6 +22,7 @@ export default function useTopGuildsData() {
       SELECT
         guild_name,
         guild_id,
+        ${fromActivityColumn(sql, "guilds")} AS from_activity,
         SUM(a.occurence_count) AS message_count${offset === 0 ? ", COUNT(*) OVER () AS total" : ""}
       FROM guilds
       JOIN activity a

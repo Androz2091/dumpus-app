@@ -5,12 +5,12 @@ import Section from "~/components/Section";
 import AvatarCard from "~/components/data/AvatarCard";
 import type { Guild, GuildChannelsData } from "~/types/sql";
 import { firstCharFromUnicode } from "~/utils";
-import { iconColor } from "~/utils/discord";
+import { channelName, iconColor } from "~/utils/discord";
 import { useTranslation } from "~/i18n/client";
 
 type Channel = Pick<
   GuildChannelsData,
-  "channel_name" | "channel_id" | "guild_id"
+  "channel_name" | "channel_id" | "guild_id" | "from_activity"
 > &
   Pick<Guild, "guild_name"> & {
     message_count: number;
@@ -32,7 +32,7 @@ export default function TopChannels({
           {channels.map((channel) => (
             <AvatarCard
               key={channel.rank}
-              name={"#" + channel.channel_name}
+              name={"#" + channelName(channel, t)}
               messages={channel.message_count}
               rank={channel.rank}
               // href={`/top/channels/details?channel_id=${channel.channel_id}`}
@@ -52,7 +52,7 @@ export default function TopChannels({
                     ),
                   }}
                 >
-                  <div>{firstCharFromUnicode(channel.channel_name)}</div>
+                  <div>{firstCharFromUnicode(channelName(channel, t))}</div>
                 </div>
               }
             />

@@ -13,8 +13,9 @@ import useUsageStatsData from "~/hooks/data/use-usage-stats-data";
 import useUserData from "~/hooks/data/use-user-data";
 import usePackageAPI from "~/hooks/use-package-api";
 import useWidgetAPI from "~/hooks/use-widget-api";
+import { useTranslation } from "~/i18n/client";
 import { useAppStore } from "~/stores";
-import { avatarURLFallback, isUserID } from "~/utils/discord";
+import { avatarURLFallback, guildName, isUserID } from "~/utils/discord";
 import type { ShareData } from "./types";
 
 const TOP = 5;
@@ -115,6 +116,7 @@ function handleOf(name: string) {
  * sheet is open.
  */
 export default function useShareData() {
+  const { t } = useTranslation();
   const user = useUserData();
   const timeRange = useAppStore(({ config }) => config.timeRange);
   const usersCache = useAppStore(useShallow(({ usersCache }) => usersCache));
@@ -221,7 +223,7 @@ export default function useShareData() {
       const widget = widgetQueries[i]?.data;
       return {
         id: guild.guild_id,
-        name: guild.guild_name,
+        name: guildName(guild, t),
         count: guild.message_count,
         icon:
           widget && widget.error === undefined

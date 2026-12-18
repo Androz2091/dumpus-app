@@ -52,6 +52,12 @@ export type GuildChannelsData = {
   guild_id: string;
   total_message_count: number;
   total_voice_channel_duration: number;
+  /**
+   * 1 for a channel the export lacks, most likely deleted, whose messages are
+   * counted from the activity, see `channelName`. From `package_version`
+   * 0.5.0 on, see `fromActivityColumn`.
+   */
+  from_activity?: number;
 };
 
 export type Guild = {
@@ -63,6 +69,12 @@ export type Guild = {
    * the package doesn't say, see `countsGuildMembers`.
    */
   member_count?: number | null;
+  /**
+   * 1 for a server missing from the export, known only from the activity of
+   * its channels the export lacks, see `guildName`. From `package_version`
+   * 0.5.0 on, see `fromActivityColumn`.
+   */
+  from_activity?: number;
 };
 
 export type PackageData = {

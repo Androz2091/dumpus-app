@@ -6,7 +6,7 @@ import AvatarCard from "~/components/data/AvatarCard";
 import useTopChannelsData from "~/hooks/data/use-top-channels-data";
 import { useTranslation } from "~/i18n/client";
 import { firstCharFromUnicode } from "~/utils";
-import { iconColor } from "~/utils/discord";
+import { channelName, iconColor } from "~/utils/discord";
 
 export default function TopChannels() {
   const { t } = useTranslation();
@@ -22,7 +22,7 @@ export default function TopChannels() {
               <AvatarCard
                 id={id}
                 key={channel.rank}
-                name={"#" + channel.channel_name}
+                name={"#" + channelName(channel, t)}
                 messages={channel.message_count}
                 rank={channel.rank}
                 href={{
@@ -41,7 +41,7 @@ export default function TopChannels() {
                       ),
                     }}
                   >
-                    <div>{firstCharFromUnicode(channel.channel_name)}</div>
+                    <div>{firstCharFromUnicode(channelName(channel, t))}</div>
                   </div>
                 }
               />

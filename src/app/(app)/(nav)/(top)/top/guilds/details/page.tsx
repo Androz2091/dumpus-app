@@ -1,7 +1,10 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import FromActivityNote from "~/components/FromActivityNote";
 import useGuildData from "~/hooks/data/use-guild-data";
+import { useTranslation } from "~/i18n/client";
+import { guildName } from "~/utils/discord";
 import DailySentMessages from "./_components/DailySentMessages";
 import PageHeader from "./_components/PageHeader";
 import Profile from "./_components/Profile";
@@ -40,6 +43,7 @@ export default function Page() {
 }
 
 function GuildDetails() {
+  const { t } = useTranslation();
   const params = useSearchParams()!;
   const id = params.get("id")!;
 
@@ -61,12 +65,15 @@ function GuildDetails() {
 
   return (
     <>
-      <PageHeader title={guild.guild_name} discordLink={discordLink} />
+      <PageHeader title={guildName(guild, t)} discordLink={discordLink} />
       <Profile
         guild={guild}
         memberCount={memberCount}
         discordLink={discordLink}
       />
+      {!!guild.from_activity && (
+        <FromActivityNote text={t("fromActivity.serverNote")} />
+      )}
       {hasData ? (
         <>
           <Stats

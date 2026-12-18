@@ -3,6 +3,7 @@ package processor
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"hash/crc32"
 	"io"
@@ -17,6 +18,7 @@ const chunkBytes = 4 << 20
 type activityConfig struct {
 	workers, lineBytes int
 	events             int64 // relevant events kept, see limits
+	exported           map[string]struct{}
 }
 
 // chunk is a run of the activity stream. seq numbers the chunks with lines in
@@ -33,6 +35,7 @@ type chunk struct {
 type stream struct {
 	path      string // masked, for the report
 	lineBytes int
+	exported  map[string]struct{}
 	names     *names
 	// Once a line with a top-level `event_type` was seen, lines of unused
 	// types need no decoding at all.
@@ -83,7 +86,7 @@ func readActivity(ctx context.Context, p *pkg, f *zip.File, cfg activityConfig) 
 	work := make(chan *chunk, nbuf)
 	sums := make(chan *chunk, nbuf)
 
-	s := &stream{path: maskPath(f.Name), lineBytes: cfg.lineBytes, names: newNames()}
+	s := &stream{path: maskPath(f.Name), lineBytes: cfg.lineBytes, exported: cfg.exported, names: newNames()}
 	results := make(chan chunkResult, nbuf)
 	var workers sync.WaitGroup
 	for range cfg.workers {
@@ -94,15 +97,16 @@ func readActivity(ctx context.Context, p *pkg, f *zip.File, cfg activityConfig) 
 			// several times what it holds.
 			var sessions []sessionEvent
 			var voice []voiceEvent
+			var sent []sentMessage
 			for c := range work {
 				seq := c.seq
 				a := newActivityAgg()
-				a.sessions, a.voice = sessions[:0], voice[:0]
+				a.sessions, a.voice, a.sent = sessions[:0], voice[:0], sent[:0]
 				lr.agg = a
 				lr.readChunk(c)
 				release(c)
-				sessions, voice = a.sessions, a.voice
-				a.sessions, a.voice = slices.Clone(a.sessions), slices.Clone(a.voice)
+				sessions, voice, sent = a.sessions, a.voice, a.sent
+				a.sessions, a.voice, a.sent = slices.Clone(a.sessions), slices.Clone(a.voice), slices.Clone(a.sent)
 				results <- chunkResult{seq, a}
 			}
 		})
@@ -158,6 +162,7 @@ func readActivity(ctx context.Context, p *pkg, f *zip.File, cfg activityConfig) 
 	total.names = s.names
 	total.sessions, total.sessionParts = join(total.sessionParts), nil
 	total.voice, total.voiceParts = join(total.voiceParts), nil
+	total.sent, total.sentParts = distinct(join(total.sentParts)), nil
 	if n := total.tooLong + dropped; n > 0 {
 		// A skipped line can be an event the reference keeps.
 		total.issues[issueKey{path: s.path, problem: ProblemTooLong}] += n
@@ -247,7 +252,7 @@ func splitLines(ctx context.Context, r io.Reader, cfg activityConfig, free chan 
 
 // join concatenates parts at their final size, letting each part go once
 // copied, which slices.Concat doesn't.
-func join[E sessionEvent | voiceEvent](parts [][]E) []E {
+func join[E sessionEvent | voiceEvent | sentMessage](parts [][]E) []E {
 	n := 0
 	for _, p := range parts {
 		n += len(p)
@@ -261,6 +266,13 @@ func join[E sessionEvent | voiceEvent](parts [][]E) []E {
 		parts[i] = nil
 	}
 	return out
+}
+
+// distinct keeps a message once, as it came first in the stream: exports
+// repeat some `send_message` lines.
+func distinct(sent []sentMessage) []sentMessage {
+	slices.SortStableFunc(sent, func(a, b sentMessage) int { return cmp.Compare(a.id, b.id) })
+	return slices.CompactFunc(sent, func(a, b sentMessage) bool { return a.id == b.id })
 }
 
 // fill reads r into buf from n on, until buf is full or r ends.

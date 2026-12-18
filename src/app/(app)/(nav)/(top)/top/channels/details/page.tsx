@@ -4,8 +4,10 @@ import { useSearchParams } from "next/navigation";
 import ProfileHeader from "~/components/ProfileHeader";
 import { SimpleIconsDiscord } from "~/components/icons";
 import Header from "~/components/layout/Header";
+import FromActivityNote from "~/components/FromActivityNote";
 import useChannelData from "~/hooks/data/use-channel-data";
-import { iconColor } from "~/utils/discord";
+import { useTranslation } from "~/i18n/client";
+import { channelName, guildName, iconColor } from "~/utils/discord";
 import DailySentMessages from "./_components/DailySentMessages";
 import PageHeader from "./_components/PageHeader";
 import RelatedGuild from "./_components/RelatedGuild";
@@ -31,6 +33,7 @@ export default function Page() {
 }
 
 function ChannelDetails() {
+  const { t } = useTranslation();
   const params = useSearchParams()!;
   const channelID = params.get("id")!;
 
@@ -41,16 +44,14 @@ function ChannelDetails() {
   if (!channel || !guild) return <NotFoundState />;
 
   const discordLink = `https://discord.com/channels/${guild.guild_id}/${channel.channel_id}`;
+  const name = channelName(channel, t);
 
   return (
     <>
-      <PageHeader
-        title={"#" + channel.channel_name}
-        discordLink={discordLink}
-      />
+      <PageHeader title={"#" + name} discordLink={discordLink} />
       <ProfileHeader
-        description={guild.guild_name}
-        title={"#" + channel.channel_name}
+        description={guildName(guild, t)}
+        title={"#" + name}
         imageSlot={
           <div
             className="relative flex aspect-square w-16 shrink-0 items-center justify-center rounded-lg text-4xl font-bold text-gray-950 uppercase sm:h-32 sm:w-32 sm:text-6xl"
@@ -58,7 +59,7 @@ function ChannelDetails() {
               backgroundColor: iconColor(guild.guild_id + channel.channel_id),
             }}
           >
-            <div>{firstCharFromUnicode(channel.channel_name)}</div>
+            <div>{firstCharFromUnicode(name)}</div>
           </div>
         }
       >
@@ -69,6 +70,9 @@ function ChannelDetails() {
           className="absolute top-4 right-2 hidden sm:block"
         />
       </ProfileHeader>
+      {!!channel.from_activity && (
+        <FromActivityNote text={t("fromActivity.channelNote")} />
+      )}
       <RelatedGuild guild={guild} channelID={channel.channel_id} />
       {hasData ? (
         <>

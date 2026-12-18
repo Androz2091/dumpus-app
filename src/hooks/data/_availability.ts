@@ -91,3 +91,15 @@ export function countsGuildMembers(sql: ReturnType<typeof useSQL>) {
 export function countsGroupDMs(sql: ReturnType<typeof useSQL>) {
   return fromVersion(sql, "0.4.0");
 }
+
+/**
+ * The `from_activity` of `guild_channels_data` and `guilds` as a column to
+ * select, which the processor writes from `package_version` 0.5.0 on: an
+ * older database has no such column, and no such rows.
+ */
+export function fromActivityColumn(
+  sql: ReturnType<typeof useSQL>,
+  table: string,
+) {
+  return fromVersion(sql, "0.5.0") ? `${table}.from_activity` : "0";
+}

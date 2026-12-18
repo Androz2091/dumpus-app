@@ -20,6 +20,7 @@ const (
 	evAddReaction
 	evAppOpened
 	evChannelOpened
+	evSendMessage
 	evDaily // counted per day, see dailyEvents
 )
 
@@ -60,6 +61,7 @@ var eventTypes = func() map[string]eventSpec {
 		"add_reaction":             {kind: evAddReaction},
 		"app_opened":               {kind: evAppOpened},
 		"channel_opened":           {kind: evChannelOpened},
+		"send_message":             {kind: evSendMessage},
 	}
 	for i, d := range dailyEvents {
 		for _, t := range d.types {
@@ -87,6 +89,11 @@ const (
 	fUserID
 	fEmojiName
 	fGuildSizeTotal
+	// A `send_message` names its channel and server with these, not
+	// `channel_id` and `guild_id`.
+	fChannel
+	fServer
+	fMessageID
 	numFields
 )
 
@@ -101,6 +108,9 @@ var fieldNames = [numFields]string{
 	fUserID:               "user_id",
 	fEmojiName:            "emoji_name",
 	fGuildSizeTotal:       "guild_size_total",
+	fChannel:              "channel",
+	fServer:               "server",
+	fMessageID:            "message_id",
 }
 
 var fieldIndex = func() map[string]eventField {
@@ -215,6 +225,11 @@ type (
 		order   uint64
 		members int64
 	}
+	// sentMessage is a `send_message` in a channel the export lacks.
+	sentMessage struct {
+		id              uint64 // the message's snowflake
+		channel, server uint32 // server is 0 for a DM or a group
+	}
 )
 
 func (e sessionEvent) byTime(o sessionEvent) int {
@@ -283,8 +298,10 @@ type activityAgg struct {
 	guildSizes    map[uint32]guildSize
 	sessions      []sessionEvent
 	voice         []voiceEvent
+	sent          []sentMessage
 	sessionParts  [][]sessionEvent
 	voiceParts    [][]voiceEvent
+	sentParts     [][]sentMessage
 	names         *names // set once the stream is read, nil without events
 	issues        map[issueKey]int
 }
@@ -349,6 +366,9 @@ func (a *activityAgg) merge(b *activityAgg) {
 	}
 	if len(b.voice) > 0 {
 		a.voiceParts = append(a.voiceParts, b.voice)
+	}
+	if len(b.sent) > 0 {
+		a.sentParts = append(a.sentParts, b.sent)
 	}
 	for k, n := range b.issues {
 		a.issues[k] += n
@@ -465,6 +485,18 @@ func (r *lineReader) timestamp(spec eventSpec, f *eventFields, field eventField)
 	return ts, ok
 }
 
+// raw is the content of a JSON string, decoded only when it has an escape;
+// it is valid until the next call.
+func (r *lineReader) raw(v []byte) []byte {
+	raw := v[1 : len(v)-1]
+	if bytes.IndexByte(raw, '\\') >= 0 {
+		s, _ := decodeString(v)
+		r.str = append(r.str[:0], s...)
+		raw = r.str
+	}
+	return raw
+}
+
 // text reads a field holding a string, as its id in names; null is 0.
 func (r *lineReader) text(spec eventSpec, f *eventFields, field eventField) (uint32, bool) {
 	if !f.has(field) {
@@ -474,19 +506,61 @@ func (r *lineReader) text(spec eventSpec, f *eventFields, field eventField) (uin
 	v := f.values[field]
 	switch kindOf(v) {
 	case kindString:
-		raw := v[1 : len(v)-1]
-		if bytes.IndexByte(raw, '\\') >= 0 {
-			s, _ := decodeString(v)
-			r.str = append(r.str[:0], s...)
-			raw = r.str
-		}
-		return r.s.names.id(raw), true
+		return r.s.names.id(r.raw(v)), true
 	case kindNull:
 		return 0, true
 	default:
 		r.issue(spec, field, ProblemWrongType)
 		return 0, false
 	}
+}
+
+// channel reads the channel of a `send_message`, 0 when the export has a
+// folder for it.
+func (r *lineReader) channel(spec eventSpec, f *eventFields) (uint32, bool) {
+	if !f.has(fChannel) {
+		r.issue(spec, fChannel, ProblemMissing)
+		return 0, false
+	}
+	v := f.values[fChannel]
+	switch kindOf(v) {
+	case kindString:
+	case kindNull:
+		r.issue(spec, fChannel, ProblemNull)
+		return 0, false
+	default:
+		r.issue(spec, fChannel, ProblemWrongType)
+		return 0, false
+	}
+	raw := r.raw(v)
+	if _, ok := r.s.exported[string(raw)]; ok {
+		return 0, true
+	}
+	return r.s.names.id(raw), true
+}
+
+// snowflake reads a field holding a Discord id, for eg. `"1091846281123000400"`.
+func (r *lineReader) snowflake(spec eventSpec, f *eventFields, field eventField) (uint64, bool) {
+	if !f.has(field) {
+		r.issue(spec, field, ProblemMissing)
+		return 0, false
+	}
+	v := f.values[field]
+	switch kindOf(v) {
+	case kindString:
+	case kindNull:
+		r.issue(spec, field, ProblemNull)
+		return 0, false
+	default:
+		r.issue(spec, field, ProblemWrongType)
+		return 0, false
+	}
+	id, err := strconv.ParseUint(string(r.raw(v)), 10, 64)
+	if err != nil {
+		r.issue(spec, field, ProblemUnparseable)
+		return 0, false
+	}
+	return id, true
 }
 
 // Exports write counts as strings, for eg. `"509"`.
@@ -691,6 +765,27 @@ func (r *lineReader) event(spec eventSpec, f *eventFields, order uint64) outcome
 				a.keepGuildSize(guild, guildSize{ts: ts, order: order, members: members})
 			}
 		}
+
+	case evSendMessage:
+		// The export counts the messages of its own channels.
+		channel, ok := r.channel(spec, f)
+		if !ok {
+			return eventFailed
+		}
+		if channel == 0 {
+			return eventSkipped
+		}
+		id, ok := r.snowflake(spec, f, fMessageID)
+		if !ok {
+			return eventFailed
+		}
+		var server uint32
+		if f.has(fServer) {
+			if server, ok = r.text(spec, f, fServer); !ok {
+				return eventFailed
+			}
+		}
+		a.sent = append(a.sent, sentMessage{id: id, channel: channel, server: server})
 
 	case evDaily:
 		ts, ok := r.timestamp(spec, f, fTimestamp)

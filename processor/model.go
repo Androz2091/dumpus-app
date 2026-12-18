@@ -50,6 +50,9 @@ type GuildChannel struct {
 	ChannelName               string
 	TotalMessageCount         int64
 	TotalVoiceChannelDuration int64
+	// FromActivity marks a channel the export lacks, most likely deleted: its
+	// messages are counted from its `send_message` events.
+	FromActivity bool
 }
 
 // GroupDMChannel is a row of `group_dm_channels_data`.
@@ -85,6 +88,9 @@ type Guild struct {
 	// MemberCount is the guild's `guild_size_total` in its latest
 	// `channel_opened`, nil when none carries one.
 	MemberCount *int64
+	// FromActivity marks a guild missing from the servers index, known only
+	// from the `send_message` events of its channels the export lacks.
+	FromActivity bool
 }
 
 // Payment is a row of `payments`.

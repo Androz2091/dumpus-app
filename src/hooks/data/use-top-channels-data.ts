@@ -1,11 +1,19 @@
 "use client";
 
 import { SQL_DEFAULT_LIMIT } from "~/constants";
+import { fromActivityColumn } from "./_availability";
 import { sqlOffset, useDataSources } from "./_shared";
 import type { Guild, GuildChannelsData } from "~/types/sql";
 
-type Row = Pick<GuildChannelsData, "channel_name" | "channel_id" | "guild_id"> &
-  Pick<Guild, "guild_name"> & { message_count: number; total?: number };
+type Row = Pick<
+  GuildChannelsData,
+  "channel_name" | "channel_id" | "guild_id" | "from_activity"
+> &
+  Pick<Guild, "guild_name"> & {
+    guild_from_activity: number;
+    message_count: number;
+    total?: number;
+  };
 
 export default function useTopChannelsData() {
   const { sql, start, end } = useDataSources();
@@ -21,6 +29,8 @@ export default function useTopChannelsData() {
         channel_id,
         c.guild_id,
         g.guild_name,
+        ${fromActivityColumn(sql, "c")} AS from_activity,
+        ${fromActivityColumn(sql, "g")} AS guild_from_activity,
         SUM(a.occurence_count) AS message_count${offset === 0 ? ", COUNT(*) OVER () AS total" : ""}
       FROM guild_channels_data c
       JOIN activity a

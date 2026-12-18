@@ -8,7 +8,7 @@ import useTopGuildsData from "~/hooks/data/use-top-guilds-data";
 import useWidgetAPI from "~/hooks/use-widget-api";
 import { useAppStore } from "~/stores";
 import { firstCharFromUnicode } from "~/utils";
-import { iconColor } from "~/utils/discord";
+import { guildName, iconColor } from "~/utils/discord";
 import { formatNumber } from "~/utils/format";
 import LoadMore from "../../_components/LoadMore";
 import DiscordImage from "~/components/DiscordImage";
@@ -42,7 +42,7 @@ function GuildCard({
         },
       }}
       rank={guild.rank}
-      title={guild.guild_name}
+      title={guildName(guild, t)}
       description={`${formatNumber(guild.message_count)} ${t(
         "stats.messagesSent",
       )}`}
@@ -63,7 +63,7 @@ function GuildCard({
               backgroundColor: iconColor(guild.guild_id),
             }}
           >
-            <div>{firstCharFromUnicode(guild.guild_name)}</div>
+            <div>{firstCharFromUnicode(guildName(guild, t))}</div>
           </div>
         )
       }
