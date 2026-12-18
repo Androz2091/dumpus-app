@@ -194,8 +194,10 @@ def process_with_go(package_status_id, package_id, link, session):
              '--package-id', package_id, '--report', report_path],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=PROCESSOR_TIMEOUT_SECONDS)
         if result.returncode == 3:
-            # The report's shape counts the package's entries by kind, with no
-            # name: an export without "Account", or `user.json` elsewhere.
+            # Nothing gave the owner's id. The report's shape counts the
+            # package's entries by kind, with no name: an export without
+            # "Account" and without the Activities profile or two DMs, or one
+            # laid out another way.
             print(f'no user.json, package shape: {report_shape(report_path)}')
             raise Exception('MISSING_USER_DATA')
         if result.returncode not in (0, 4):

@@ -92,11 +92,14 @@ const (
 type channelResult struct {
 	kind      channelKind
 	channelID string
-	dmUserID  *string
-	guildID   *string
-	group     groupDM
-	total     int64
-	hours     map[int64]int64 // message count per wall-clock hour
+	// recipients are a DM's or a group's, nil for a DM's null one. Which is the
+	// owner is known once every channel is read, see settle.
+	recipients []*string
+	dmUserID   *string
+	guildID    *string
+	group      groupDM
+	total      int64
+	hours      map[int64]int64 // message count per wall-clock hour
 }
 
 // groupDM is what a group DM's `channel.json` gives its rows.
@@ -121,9 +124,9 @@ type channelInput struct {
 // whose recipients or guild can't be read is ignored. Its issues are only
 // reported once `messages.json` is known to be well formed, which the
 // reference reads first. err is a read error.
-func readChannel(in *channelInput, ownerID string, iss *issues) (channelResult, error) {
+func readChannel(in *channelInput, iss *issues) (channelResult, error) {
 	var found issues
-	res := classifyChannel(in, ownerID, &found)
+	res := classifyChannel(in, &found)
 	mc, problem, err := readMessages(in.messages, res.kind == channelDM)
 	if err != nil || problem != "" {
 		if problem != "" {
@@ -147,7 +150,7 @@ func readChannel(in *channelInput, ownerID string, iss *issues) (channelResult, 
 	return res, nil
 }
 
-func classifyChannel(in *channelInput, ownerID string, iss *issues) channelResult {
+func classifyChannel(in *channelInput, iss *issues) channelResult {
 	res := channelResult{channelID: in.channelID}
 	var recipients [][]byte
 	listed := false
@@ -175,13 +178,14 @@ func classifyChannel(in *channelInput, ownerID string, iss *issues) channelResul
 	}
 	switch {
 	case group:
-		res.kind, res.group = channelGroupDM, readGroupDM(in.channel, recipients, ownerID, in.channelPath, iss)
+		res.kind = channelGroupDM
+		res.group.name, res.recipients = readGroupDM(in.channel, recipients, in.channelPath, iss)
 	case len(recipients) == 2:
-		id, ok := dmUserID(recipients, ownerID, in.channelPath, iss)
+		values, ok := dmRecipients(recipients, in.channelPath, iss)
 		if !ok {
 			return res
 		}
-		res.kind, res.dmUserID = channelDM, id
+		res.kind, res.recipients = channelDM, values
 	case hasGuild:
 		gm, ok := guildOf(gv, in.channelPath, iss)
 		if !ok {
@@ -217,39 +221,80 @@ func groupType(channel members, path string, iss *issues) (group, typed bool) {
 
 // readGroupDM reads a group's name from `channel.json`, since the messages index
 // gives every unnamed group the same placeholder, and an empty name is none.
-// Exports write every deleted account's id as the same localized "Deleted
-// User", so such a member counts but gets no row, and a member listed twice
-// counts once.
-func readGroupDM(channel members, recipients [][]byte, ownerID, path string, iss *issues) groupDM {
-	var g groupDM
-	switch name, present, ok := optionalString(channel, "name"); {
+// ids are the recipients that are strings, the owner and deleted accounts
+// included.
+func readGroupDM(channel members, recipients [][]byte, path string, iss *issues) (name *string, ids []*string) {
+	switch s, present, ok := optionalString(channel, "name"); {
 	case !ok:
 		iss.add(path, "name", ProblemWrongType, 1)
-	case present && name != "":
-		g.name = &name
+	case present && s != "":
+		name = &s
 	}
-	seen := make(map[string]bool, len(recipients))
 	for _, v := range recipients {
 		switch kindOf(v) {
 		case kindString:
+			id, _ := decodeString(v)
+			ids = append(ids, &id)
 		case kindNull:
 			iss.add(path, "recipients[]", ProblemNull, 1)
-			continue
 		default:
 			iss.add(path, "recipients[]", ProblemWrongType, 1)
-			continue
 		}
-		id, _ := decodeString(v)
-		switch {
-		case id == ownerID, seen[id]:
-			continue
-		case isUserID(id):
-			seen[id] = true
-			g.memberIDs = append(g.memberIDs, id)
-		}
-		g.memberCount++
 	}
-	return g
+	return name, ids
+}
+
+// settle fills what depends on the owner's id: a DM's other member, and a
+// group's members. Exports write every deleted account's id as the same
+// localized "Deleted User", so such a member counts but gets no row, and a
+// member listed twice counts once. path is the `channel.json` entry.
+func (c *channelResult) settle(ownerID, path string, iss *issues) {
+	switch c.kind {
+	case channelDM:
+		c.dmUserID = dmUserID(c.recipients, ownerID, path, iss)
+	case channelGroupDM:
+		seen := make(map[string]bool, len(c.recipients))
+		for _, r := range c.recipients {
+			id := *r
+			switch {
+			case id == ownerID, seen[id]:
+				continue
+			case isUserID(id):
+				seen[id] = true
+				c.group.memberIDs = append(c.group.memberIDs, id)
+			}
+			c.group.memberCount++
+		}
+	case channelGuild, channelOther:
+	}
+}
+
+// ownerOfDMs is the one user id every DM lists, the owner's, since a DM lists
+// its two members. It is empty without a DM, and when the DMs share two ids,
+// for eg. a single DM.
+func ownerOfDMs(channels []channelResult) string {
+	var common map[string]bool
+	for _, c := range channels {
+		if c.kind != channelDM {
+			continue
+		}
+		ids := make(map[string]bool, len(c.recipients))
+		for _, r := range c.recipients {
+			if r != nil && isUserID(*r) && (common == nil || common[*r]) {
+				ids[*r] = true
+			}
+		}
+		if common = ids; len(common) == 0 {
+			return ""
+		}
+	}
+	if len(common) != 1 {
+		return ""
+	}
+	for id := range common {
+		return id
+	}
+	return ""
 }
 
 // isUserID tells a user id, all digits, from what exports write in place of a
@@ -263,10 +308,10 @@ func isUserID(s string) bool {
 	return s != ""
 }
 
-// dmUserID picks the first recipient that isn't the owner. A DM with yourself
-// has none, where the reference fails; the owner is used instead.
-func dmUserID(recipients [][]byte, ownerID, path string, iss *issues) (*string, bool) {
-	values := make([]*string, len(recipients))
+// dmRecipients reads a DM's recipients, nil for a null one: ok is false when
+// one is neither, and the DM is ignored.
+func dmRecipients(recipients [][]byte, path string, iss *issues) (values []*string, ok bool) {
+	values = make([]*string, len(recipients))
 	for i, v := range recipients {
 		switch kindOf(v) {
 		case kindString:
@@ -278,13 +323,19 @@ func dmUserID(recipients [][]byte, ownerID, path string, iss *issues) (*string, 
 			return nil, false
 		}
 	}
-	for _, v := range values {
+	return values, true
+}
+
+// dmUserID picks the first recipient that isn't the owner. A DM with yourself
+// has none, where the reference fails; the owner is used instead.
+func dmUserID(recipients []*string, ownerID, path string, iss *issues) *string {
+	for _, v := range recipients {
 		if v == nil || *v != ownerID {
-			return v, true
+			return v
 		}
 	}
 	iss.add(path, "recipients", ProblemSelfDM, 1)
-	return new(ownerID), true
+	return new(ownerID)
 }
 
 func guildOf(gv []byte, path string, iss *issues) (*string, bool) {

@@ -144,6 +144,9 @@ type PackageData struct {
 	IsPartial        bool
 	// ActivityStream is the activity stream read, nil when none was.
 	ActivityStream *ActivityStream
+	// HasAccount tells whether the export has the account's `user.json`,
+	// without which the owner's name, avatar, friends and payments are unknown.
+	HasAccount bool
 }
 
 // ActivityStream is a folder of activity events in a package.

@@ -1,9 +1,9 @@
 // Package processor turns a Discord data package into the model of the
 // database the Dumpus app reads. It reproduces the Python worker's parser,
 // quirks included, except that a missing or unreadable field never fails a
-// package: it is skipped and counted in the Report. A package fails without
-// `user.json`, with ErrMissingUserData, and when its zip can't be read, for eg.
-// a corrupt entry, with the read error.
+// package: it is skipped and counted in the Report. A package fails when
+// nothing in it gives the owner's id, with ErrMissingUserData, and when its zip
+// can't be read, for eg. a corrupt entry, with the read error.
 package processor
 
 import (
@@ -30,8 +30,9 @@ const (
 	CodeUnknownError    ErrorCode = "UNKNOWN_ERROR"
 )
 
-// ErrMissingUserData is returned for a package without `user.json`, which
-// happens when the "User data" option is left out of the export request.
+// ErrMissingUserData is returned for a package without the account's
+// `user.json`, which happens when "Account" is left out of the export request,
+// when neither the Activities profile nor the DMs give the owner's id.
 var ErrMissingUserData = errors.New(string(CodeMissingUserData))
 
 // PackageVersion is written to `package_data`. The app reads `channel_opened`
@@ -40,7 +41,7 @@ var ErrMissingUserData = errors.New(string(CodeMissingUserData))
 // with `current_processor_version` in `api/src/util.py`: a major or minor bump
 // makes the app offer a reprocess to everyone whose package is under 30 days
 // old.
-const PackageVersion = "0.4.0"
+const PackageVersion = "0.4.1"
 
 // Options configure Process.
 type Options struct {
@@ -105,26 +106,36 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	for _, name := range l.duplicates {
 		p.skip(p.get(name), ProblemDuplicate)
 	}
-	p.share(l.user, l.activity, l.serversIndex, l.messagesIndex, l.payments)
+	p.share(l.user, l.activitiesUser, l.activity, l.serversIndex, l.messagesIndex, l.payments)
 	if l.user == "" {
 		rep.MissingFiles = append(rep.MissingFiles, MissingFile{Role: RoleUser, Path: "Account/user.json"})
-		rep.Shape = p.shape()
-		return nil, ErrMissingUserData
+		// Without the Activities profile, the owner's id takes two DMs, see
+		// ownerOfDMs.
+		if l.activitiesUser == "" && len(l.channels) < 2 {
+			rep.Shape = p.shape()
+			return nil, ErrMissingUserData
+		}
 	}
 	p.budget(p.readOrder(&l), lim.inflateBudget(size))
 	if err := p.locate(ctx, workers); err != nil {
 		return nil, err
 	}
 	p.watch(opts.Progress)
-	rep.Inputs.User = maskPath(l.user)
-	userData, ok, err := p.readWhole(p.get(l.user))
-	if err != nil {
-		return nil, err
-	}
 	var own owner
 	var rels []relationship
-	if ok {
-		own, rels = readOwner(userData, l.user, &iss)
+	if path := cmp.Or(l.user, l.activitiesUser); path != "" {
+		rep.Inputs.User = maskPath(path)
+		data, ok, err := p.readWhole(p.get(path))
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case !ok:
+		case path == l.user:
+			own, rels = readOwner(data, path, &iss)
+		default:
+			own.id = readActivitiesOwner(data, path, &iss)
+		}
 	}
 	rep.Counts.Relationships = len(rels)
 
@@ -162,12 +173,21 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	}
 	g.Go(func() error {
 		t := time.Now()
-		pf, err := readFiles(gctx, p, &l, own.id, workers)
+		pf, err := readFiles(gctx, p, &l, workers)
 		files, filesTime = pf, time.Since(t)
 		return err
 	})
 	if err := g.Wait(); err != nil {
 		return nil, err
+	}
+	if l.user == "" && own.id == "" {
+		if own.id = ownerOfDMs(files.channels); own.id == "" {
+			rep.Shape = p.shape()
+			return nil, ErrMissingUserData
+		}
+	}
+	for i := range files.channels {
+		files.channels[i].settle(own.id, l.channels[i], &iss)
 	}
 	if activity != nil {
 		rep.TimingsMS.Activity = new(actTime.Milliseconds())
@@ -187,7 +207,7 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	rep.MissingFiles = append(rep.MissingFiles, files.missing...)
 
 	t := time.Now()
-	m := buildModel(opts.PackageID, own, rels, files, act, stream, p.skipped.Load())
+	m := buildModel(opts.PackageID, own, rels, files, act, stream, p.skipped.Load(), l.user != "")
 	rep.TimingsMS.Build = new(time.Since(t).Milliseconds())
 	rep.Counts.ActivityLines = act.lines
 	rep.Counts.ActivityEvents = act.events
@@ -229,7 +249,7 @@ type packageFiles struct {
 	messages          int64
 }
 
-func readFiles(ctx context.Context, p *pkg, l *layout, ownerID string, workers int) (*packageFiles, error) {
+func readFiles(ctx context.Context, p *pkg, l *layout, workers int) (*packageFiles, error) {
 	pf := &packageFiles{channels: make([]channelResult, len(l.channels))}
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(workers)
@@ -259,7 +279,7 @@ func readFiles(ctx context.Context, p *pkg, l *layout, ownerID string, workers i
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			res, err := readChannelFolder(p, path, ownerID)
+			res, err := readChannelFolder(p, path)
 			pf.channels[i] = res
 			return err
 		})
@@ -282,7 +302,7 @@ func readFiles(ctx context.Context, p *pkg, l *layout, ownerID string, workers i
 
 // `channel.json` is parsed before looking for `messages.json`, so a malformed
 // one is reported even in a folder without messages.
-func readChannelFolder(p *pkg, channelPath, ownerID string) (channelResult, error) {
+func readChannelFolder(p *pkg, channelPath string) (channelResult, error) {
 	data, ok, err := p.readWhole(p.get(channelPath))
 	if err != nil || !ok {
 		return channelResult{}, err
@@ -309,7 +329,7 @@ func readChannelFolder(p *pkg, channelPath, ownerID string) (channelResult, erro
 	defer e.Close()
 	res, err := readChannel(&channelInput{
 		channelPath: channelPath, channel: channel, channelID: id, messagesPath: messagesPath, messages: e,
-	}, ownerID, p.iss)
+	}, p.iss)
 	if err == nil {
 		// A file left as malformed is read to its end, where its size and
 		// CRC-32 are checked: a corrupt entry fails the package.

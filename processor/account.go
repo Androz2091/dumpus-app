@@ -166,6 +166,26 @@ func readRelationship(v []byte, path string, iss *issues) (relationship, bool) {
 	return r, true
 }
 
+// readActivitiesOwner reads the owner's id from the Activities profile: its
+// `discord_id`, since `id` is the Activities' own. Its name and avatar are often
+// older than the account's, so they're left out.
+func readActivitiesOwner(data []byte, path string, iss *issues) string {
+	m, err := parseObject(data)
+	if err != nil {
+		iss.add(path, "", problemOf(err), 1)
+		return ""
+	}
+	id, ok := requiredString(m, "discord_id", path, "discord_id", iss)
+	if !ok {
+		return ""
+	}
+	if !isUserID(id) {
+		iss.add(path, "discord_id", ProblemUnparseable, 1)
+		return ""
+	}
+	return id
+}
+
 // avatarHash reads an avatar hash: null and "" mean no avatar, any other
 // non-string fails in the reference.
 func avatarHash(v []byte) (string, bool) {

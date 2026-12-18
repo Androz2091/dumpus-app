@@ -78,4 +78,10 @@ export type PackageData = {
    * databases processed before the processor recorded it.
    */
   activity_stream?: "analytics" | "reporting" | null;
+  /**
+   * 0 for an export without "Account", which names neither the owner nor
+   * their friends and has no payments. Missing from the databases processed
+   * before such exports could be read, which all had it.
+   */
+  has_account?: 0 | 1;
 };
