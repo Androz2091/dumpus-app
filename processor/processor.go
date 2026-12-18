@@ -165,12 +165,15 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	}
 	g.Go(func() error {
 		t := time.Now()
-		pf, err := readFiles(gctx, p, &l, own.id, workers)
+		pf, err := readFiles(gctx, p, &l, workers)
 		files, filesTime = pf, time.Since(t)
 		return err
 	})
 	if err := g.Wait(); err != nil {
 		return nil, err
+	}
+	for i := range files.channels {
+		files.channels[i].settle(own.id, l.channels[i], &iss)
 	}
 	if activity != nil {
 		rep.TimingsMS.Activity = new(actTime.Milliseconds())
@@ -244,7 +247,7 @@ type packageFiles struct {
 	messages          int64
 }
 
-func readFiles(ctx context.Context, p *pkg, l *layout, ownerID string, workers int) (*packageFiles, error) {
+func readFiles(ctx context.Context, p *pkg, l *layout, workers int) (*packageFiles, error) {
 	pf := &packageFiles{channels: make([]channelResult, len(l.channels))}
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(workers)
@@ -274,7 +277,7 @@ func readFiles(ctx context.Context, p *pkg, l *layout, ownerID string, workers i
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			res, err := readChannelFolder(p, path, ownerID)
+			res, err := readChannelFolder(p, path)
 			pf.channels[i] = res
 			return err
 		})
@@ -297,7 +300,7 @@ func readFiles(ctx context.Context, p *pkg, l *layout, ownerID string, workers i
 
 // `channel.json` is parsed before looking for `messages.json`, so a malformed
 // one is reported even in a folder without messages.
-func readChannelFolder(p *pkg, channelPath, ownerID string) (channelResult, error) {
+func readChannelFolder(p *pkg, channelPath string) (channelResult, error) {
 	data, ok, err := p.readWhole(p.get(channelPath))
 	if err != nil || !ok {
 		return channelResult{}, err
@@ -324,7 +327,7 @@ func readChannelFolder(p *pkg, channelPath, ownerID string) (channelResult, erro
 	defer e.Close()
 	res, err := readChannel(&channelInput{
 		channelPath: channelPath, channel: channel, channelID: id, messagesPath: messagesPath, messages: e,
-	}, ownerID, p.iss)
+	}, p.iss)
 	if err == nil {
 		// A file left as malformed is read to its end, where its size and
 		// CRC-32 are checked: a corrupt entry fails the package.
