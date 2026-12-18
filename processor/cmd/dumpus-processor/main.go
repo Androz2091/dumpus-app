@@ -7,7 +7,7 @@
 //   - 0: the database was written, and the report when asked for.
 //   - 1: the package can't be processed; stderr ends with
 //     `{"error":"UNKNOWN_ERROR","message":"..."}`.
-//   - 3: the package has no `user.json`; stderr ends with
+//   - 3: nothing in the package gives the owner's id; stderr ends with
 //     `{"error":"MISSING_USER_DATA"}`.
 //   - 4: the database was written but the report couldn't be; stderr ends with
 //     `{"error":"REPORT_FAILED","message":"..."}`.

@@ -269,6 +269,34 @@ func (c *channelResult) settle(ownerID, path string, iss *issues) {
 	}
 }
 
+// ownerOfDMs is the one user id every DM lists, the owner's, since a DM lists
+// its two members. It is empty without a DM, and when the DMs share two ids,
+// for eg. a single DM.
+func ownerOfDMs(channels []channelResult) string {
+	var common map[string]bool
+	for _, c := range channels {
+		if c.kind != channelDM {
+			continue
+		}
+		ids := make(map[string]bool, len(c.recipients))
+		for _, r := range c.recipients {
+			if r != nil && isUserID(*r) && (common == nil || common[*r]) {
+				ids[*r] = true
+			}
+		}
+		if common = ids; len(common) == 0 {
+			return ""
+		}
+	}
+	if len(common) != 1 {
+		return ""
+	}
+	for id := range common {
+		return id
+	}
+	return ""
+}
+
 // isUserID tells a user id, all digits, from what exports write in place of a
 // deleted account's id.
 func isUserID(s string) bool {
