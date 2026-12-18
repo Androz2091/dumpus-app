@@ -15,9 +15,9 @@ import (
 // Tables are the statements that create the tables. The DDL is the worker's
 // text as is, so `sqlite_master` reads the same,
 // except for the columns the worker never wrote, `package_data.activity_stream`
-// and `guilds.member_count`, each added after the worker's own, and the tables
-// it never wrote, `group_dm_channels_data` and `group_dm_members`, added after
-// its tables.
+// and `has_account`, and `guilds.member_count`, each added after the worker's
+// own, and the tables it never wrote, `group_dm_channels_data` and
+// `group_dm_members`, added after its tables.
 var Tables = []string{`
         CREATE TABLE activity (
             event_name TEXT NOT NULL,
@@ -94,7 +94,8 @@ var Tables = []string{`
             package_owner_display_name TEXT,
             package_owner_avatar_url TEXT,
             package_is_partial BOOLEAN NOT NULL DEFAULT 0,
-            activity_stream TEXT
+            activity_stream TEXT,
+            has_account BOOLEAN NOT NULL DEFAULT 1
         )
     `, `
         CREATE TABLE group_dm_channels_data (
@@ -140,9 +141,12 @@ type Insert struct {
 // rather than the `'1617712440.0'` of a bound float.
 func Inserts(m *processor.Model) []Insert {
 	pk := m.Package
-	partial := int64(0)
+	partial, account := int64(0), int64(0)
 	if pk.IsPartial {
 		partial = 1
+	}
+	if pk.HasAccount {
+		account = 1
 	}
 	return []Insert{{"dm_channels_data", `INSERT INTO dm_channels_data
         (channel_id, dm_user_id, user_name, display_name, user_avatar_url, total_message_count, total_voice_channel_duration, sentiment_score)
@@ -190,15 +194,15 @@ func Inserts(m *processor.Model) []Insert {
 		r := m.Sessions[i]
 		return []driver.Value{r.DurationMins, r.StartedDate, r.EndedDate, str(r.DeviceOS)}, nil
 	}}, {"package_data", `INSERT INTO package_data
-        (package_id, package_version, package_owner_id, package_owner_name, package_owner_display_name, package_owner_avatar_url, package_is_partial, activity_stream)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, 1, func(int) ([]driver.Value, error) {
+        (package_id, package_version, package_owner_id, package_owner_name, package_owner_display_name, package_owner_avatar_url, package_is_partial, activity_stream, has_account)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, 1, func(int) ([]driver.Value, error) {
 		var stream driver.Value
 		if pk.ActivityStream != nil {
 			stream = string(*pk.ActivityStream)
 		}
 		return []driver.Value{
 			pk.PackageID, pk.PackageVersion, pk.OwnerID, pk.OwnerName, str(pk.OwnerDisplayName),
-			str(pk.OwnerAvatarURL), partial, stream,
+			str(pk.OwnerAvatarURL), partial, stream, account,
 		}, nil
 	}}, {"group_dm_channels_data", `INSERT INTO group_dm_channels_data
         (channel_id, channel_name, member_count, total_message_count)

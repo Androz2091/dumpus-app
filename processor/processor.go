@@ -1,9 +1,9 @@
 // Package processor turns a Discord data package into the model of the
 // database the Dumpus app reads. It reproduces the Python worker's parser,
 // quirks included, except that a missing or unreadable field never fails a
-// package: it is skipped and counted in the Report. A package fails without
-// `user.json`, with ErrMissingUserData, and when its zip can't be read, for eg.
-// a corrupt entry, with the read error.
+// package: it is skipped and counted in the Report. A package fails when
+// nothing in it gives the owner's id, with ErrMissingUserData, and when its zip
+// can't be read, for eg. a corrupt entry, with the read error.
 package processor
 
 import (
@@ -30,8 +30,9 @@ const (
 	CodeUnknownError    ErrorCode = "UNKNOWN_ERROR"
 )
 
-// ErrMissingUserData is returned for a package without `user.json`, which
-// happens when the "User data" option is left out of the export request.
+// ErrMissingUserData is returned for a package without the account's
+// `user.json`, which happens when "Account" is left out of the export request,
+// when neither the Activities profile nor the DMs give the owner's id.
 var ErrMissingUserData = errors.New(string(CodeMissingUserData))
 
 // PackageVersion is written to `package_data`. The app reads `channel_opened`
@@ -40,7 +41,7 @@ var ErrMissingUserData = errors.New(string(CodeMissingUserData))
 // with `current_processor_version` in `api/src/util.py`: a major or minor bump
 // makes the app offer a reprocess to everyone whose package is under 30 days
 // old.
-const PackageVersion = "0.4.0"
+const PackageVersion = "0.4.1"
 
 // Options configure Process.
 type Options struct {
@@ -105,26 +106,36 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	for _, name := range l.duplicates {
 		p.skip(p.get(name), ProblemDuplicate)
 	}
-	p.share(l.user, l.activity, l.serversIndex, l.messagesIndex, l.payments)
+	p.share(l.user, l.activitiesUser, l.activity, l.serversIndex, l.messagesIndex, l.payments)
 	if l.user == "" {
 		rep.MissingFiles = append(rep.MissingFiles, MissingFile{Role: RoleUser, Path: "Account/user.json"})
-		rep.Shape = p.shape()
-		return nil, ErrMissingUserData
+		// Without the Activities profile, the owner's id takes two DMs, see
+		// ownerOfDMs.
+		if l.activitiesUser == "" && len(l.channels) < 2 {
+			rep.Shape = p.shape()
+			return nil, ErrMissingUserData
+		}
 	}
 	p.budget(p.readOrder(&l), lim.inflateBudget(size))
 	if err := p.locate(ctx, workers); err != nil {
 		return nil, err
 	}
 	p.watch(opts.Progress)
-	rep.Inputs.User = maskPath(l.user)
-	userData, ok, err := p.readWhole(p.get(l.user))
-	if err != nil {
-		return nil, err
-	}
 	var own owner
 	var rels []relationship
-	if ok {
-		own, rels = readOwner(userData, l.user, &iss)
+	if path := cmp.Or(l.user, l.activitiesUser); path != "" {
+		rep.Inputs.User = maskPath(path)
+		data, ok, err := p.readWhole(p.get(path))
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case !ok:
+		case path == l.user:
+			own, rels = readOwner(data, path, &iss)
+		default:
+			own.id = readActivitiesOwner(data, path, &iss)
+		}
 	}
 	rep.Counts.Relationships = len(rels)
 
@@ -169,6 +180,12 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
+	if l.user == "" && own.id == "" {
+		if own.id = ownerOfDMs(files.channels); own.id == "" {
+			rep.Shape = p.shape()
+			return nil, ErrMissingUserData
+		}
+	}
 	for i := range files.channels {
 		files.channels[i].settle(own.id, l.channels[i], &iss)
 	}
@@ -190,7 +207,7 @@ func processPackage(ctx context.Context, r io.ReaderAt, size int64, opts Options
 	rep.MissingFiles = append(rep.MissingFiles, files.missing...)
 
 	t := time.Now()
-	m := buildModel(opts.PackageID, own, rels, files, act, stream, p.skipped.Load())
+	m := buildModel(opts.PackageID, own, rels, files, act, stream, p.skipped.Load(), l.user != "")
 	rep.TimingsMS.Build = new(time.Since(t).Milliseconds())
 	rep.Counts.ActivityLines = act.lines
 	rep.Counts.ActivityEvents = act.events

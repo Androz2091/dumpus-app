@@ -282,8 +282,8 @@ func tables(m *Model) map[string][]string {
 		add("voice_sessions", fmt.Sprintf("%s|%s|%d|%.1f|%.1f", r.ChannelID, ptr(r.GuildID), r.DurationMins, r.StartedDate, r.EndedDate))
 	}
 	p := m.Package
-	add("package_data", fmt.Sprintf("%s|%s|%s|%s|%s|%s|%v|%s", p.PackageID, p.PackageVersion, p.OwnerID, p.OwnerName,
-		ptr(p.OwnerDisplayName), ptr(p.OwnerAvatarURL), p.IsPartial, ptr(p.ActivityStream)))
+	add("package_data", fmt.Sprintf("%s|%s|%s|%s|%s|%s|%v|%s|%v", p.PackageID, p.PackageVersion, p.OwnerID, p.OwnerName,
+		ptr(p.OwnerDisplayName), ptr(p.OwnerAvatarURL), p.IsPartial, ptr(p.ActivityStream), p.HasAccount))
 	for _, rows := range out {
 		slices.Sort(rows)
 	}
@@ -347,8 +347,8 @@ func fullTables() map[string][]string {
 		"payments":       sorted("p1|2022-03-04|999|usd|Nitro", "p4|2022-12-31|4.5|eur|Boost"),
 		"sessions":       {"90|1617703200.0|1617708600.0|Windows"},
 		"voice_sessions": {voiceChan + "|" + guildOne + "|44|1617739260.0|1617741900.0"},
-		"package_data": {"pkg-test|0.4.0|" + ownerID + "|owner_user|Owner Name|https://cdn.discordapp.com/avatars/" +
-			ownerID + "/a_ownerhash.gif|false|analytics"},
+		"package_data": {"pkg-test|" + PackageVersion + "|" + ownerID + "|owner_user|Owner Name|https://cdn.discordapp.com/avatars/" +
+			ownerID + "/a_ownerhash.gif|false|analytics|true"},
 	}
 }
 
