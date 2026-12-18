@@ -53,7 +53,7 @@ type layout struct {
 func (e *entries) layout() layout {
 	messagesRoot := e.messagesRoot()
 	l := layout{
-		user:          e.userEntry(),
+		user:          e.userEntry(messagesRoot),
 		serversIndex:  e.indexPath(e.serversRoot(messagesRoot), "Servers/index.json", "servers/index.json"),
 		messagesIndex: e.indexPath(messagesRoot, "Messages/index.json", "messages/index.json"),
 	}
@@ -104,8 +104,24 @@ func parentOfParent(name string) string {
 	return strings.Join(segs[:len(segs)-2], "/")
 }
 
-func (e *entries) userEntry() string {
-	return e.first(userEntryRe.MatchString)
+// userEntry finds the account's user.json in a top folder, for eg.
+// `Account/user.json`. An export zipped again from its own folder has it one
+// level down, next to the messages folder: `package/Account/user.json`. A
+// deeper one, like `Activities/Activities_1/users/user.json`, isn't the
+// account's.
+func (e *entries) userEntry(messagesRoot string) string {
+	if name := e.first(userEntryRe.MatchString); name != "" {
+		return name
+	}
+	i := strings.LastIndexByte(messagesRoot, '/')
+	if i < 0 {
+		return ""
+	}
+	root := messagesRoot[:i+1]
+	return e.first(func(name string) bool {
+		rest, ok := strings.CutPrefix(name, root)
+		return ok && userEntryRe.MatchString(rest)
+	})
 }
 
 func (e *entries) shape() *Shape {
