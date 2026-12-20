@@ -11,11 +11,11 @@ dumpus-processor --input package.zip --output package.sqlite --package-id ID [--
 
 - `0`: the database is written, and the report when asked for.
 - `1`: the package can't be processed, `UNKNOWN_ERROR`.
-- `3`: the package has no `user.json`, `MISSING_USER_DATA`.
+- `3`: nothing in the package gives the owner's id, `MISSING_USER_DATA`.
 - `4`: the database is written but the report isn't, `REPORT_FAILED`.
 - `64`: a usage error.
 
-On `1`, `3` and `4`, stderr ends with a JSON line, for eg. `{"error":"UNKNOWN_ERROR","message":"..."}`. `--report` lists what the package lacked as masked entry paths and counts, never a value from it, for eg. `{"path": "Activity/analytics/events-*-*-of-*.json", "event_type": "add_reaction", "field": "emoji_name", "problem": "missing", "count": 3}` among its `issues`, beside `inputs`, `missing_files`, `counts` and `dropped_rows`. `problem` is one of `missing`, `null`, `wrong_type`, `unparseable` and `malformed` for what the parser can't read, `mixed_formats` and `self_dm` for channels the worker fails on, `duplicate` for a channel folder whose entries another folder or role reads, `no_event_read` for a stream where events failed and none was read, and `too_large`, `over_budget`, `too_long` and `too_many_events` for a limit. A failed report has `error` and no issues. Without `user.json`, it also has `shape`, the package's entries counted by kind with no name, for eg. `{"entries": 12, "top_folders": 2, "user_files": [], "channels": 3, "guilds": 1, "activity": 0}`: `user_files` has the depth of each entry named `user.json`, of which only depth 1 is read.
+On `1`, `3` and `4`, stderr ends with a JSON line, for eg. `{"error":"UNKNOWN_ERROR","message":"..."}`. `--report` lists what the package lacked as masked entry paths and counts, never a value from it, for eg. `{"path": "Activity/analytics/events-*-*-of-*.json", "event_type": "add_reaction", "field": "emoji_name", "problem": "missing", "count": 3}` among its `issues`, beside `inputs`, `missing_files`, `counts` and `dropped_rows`. `problem` is one of `missing`, `null`, `wrong_type`, `unparseable` and `malformed` for what the parser can't read, `mixed_formats` and `self_dm` for channels the worker fails on, `duplicate` for a channel folder whose entries another folder or role reads, `no_event_read` for a stream where events failed and none was read, and `too_large`, `over_budget`, `too_long` and `too_many_events` for a limit. A failed report has `error` and no issues. On `MISSING_USER_DATA`, it also has `shape`, the package's entries counted by kind with no name, for eg. `{"entries": 12, "top_folders": 2, "user_files": [], "channels": 3, "guilds": 1, "activity": 0}`: `user_files` has the depth of each entry named `user.json`, 1 for `Account/user.json` and 3 for the Activities profile.
 
 ## Limits
 
@@ -50,7 +50,7 @@ Until October 2026 the API's worker processed packages in Python. The app still 
 - Where the worker fails a package, the processor goes on: it skips and reports an event, message, payment or relationship with a missing, null, mistyped or unparseable field, and a line or channel that isn't valid JSON, and it reads a DM with yourself, a DM message without `Contents` and mixed timestamp formats.
 - An id, name or `os` field the worker stores must be a string or null, or the event is skipped. The worker stores a number or a boolean as text, `7` as `'7'` and `true` as `'1'`, but its pandas grouping turns an integer beside nulls into `'7.0'`, and in `application_command_used` and `add_reaction`, grouped by two fields, stores a field of only integers or only booleans as BLOBs of numpy's bytes. Fields it neither stores nor tests aren't checked.
 - A row SQLite refuses is skipped and counted in `dropped_rows`, and rows come in another order, so rowids differ.
-- `package_data` has one more column, `activity_stream`: the stream read, `analytics` or `reporting`, or NULL when none was. `reporting` never carries some event types, for eg. `message_edited`, so their counts are unknown, not 0.
+- `package_data` has two more columns: `activity_stream`, the stream read, `analytics` or `reporting`, or NULL when none was, and `has_account`, 0 for an export without "Account", since `0.5.1`. `reporting` never carries some event types, for eg. `message_edited`, so their counts are unknown, not 0.
 - The worker wrote `oauth2_authorize_accepted` only beside a `bot_token_compromised`, `notification_clicked` beside a `dev_portal_page_viewed` of a `/docs/` page, and `voice_message_recorded` beside an `application_created`; the processor writes each whenever the stream has it.
 - `activity` also counts `channel_opened` per day for each channel of `guild_channels_data`, which the worker never read, since `package_version` `0.2.0`.
 - `guilds` has one more column, `member_count`: the guild's `guild_size_total` in its latest `channel_opened`, or NULL, since `0.3.0`.
@@ -61,7 +61,8 @@ Until October 2026 the API's worker processed packages in Python. The app still 
   - Such a channel of a guild gets a `guild_channels_data` row named `deleted-channel` and counts in its guild's total; one of a DM or a group counts only in `message_sent`.
   - Its guild, when the servers index lacks it, gets a `guilds` row named `Unknown server`.
   - Both tables have one more column, `from_activity`, 1 for these rows and 0 for the others.
-- `package_version` is `0.5.0` instead of the worker's `0.1.0`, so that the app can tell a database without these.
+- An export without "Account", which the worker failed as `MISSING_USER_DATA`, is read since `0.5.1`. The owner's id comes from the Activities profile, `Activities/Activities_1/users/user.json`, else from the one id every DM lists. The owner's name and avatar, friends and payments are unknown: `package_owner_name` is empty, DMs and group members have no display name or avatar, and `payments` is empty.
+- `package_version` is `0.5.1` instead of the worker's `0.1.0`, so that the app can tell a database without these.
 
 ## License
 

@@ -142,7 +142,7 @@ Response:
     "isDataAvailable": false, // whether or not the data is available (meaning the processing is ended)
 
     "packageVersion": "0.3.0", // the dumpus-processor version that made the data the API serves, null if not recorded
-    "currentVersion": "0.4.0", // the version a run makes today
+    "currentVersion": "0.5.1", // the version a run makes today
     "canReprocess": true, // false once the package is 30 days old, or this version's run failed
 
     "isUpgraded": false, // whether or not the user has paid for the "queue skip" feature

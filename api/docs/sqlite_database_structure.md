@@ -96,13 +96,14 @@ Before '0.4.0', a group DM listing two recipients was also written here, as a DM
 | Column                   | Description                                                                                   |
 |-------------------------|-----------------------------------------------------------------------------------------------|
 | package_id              | The unique identifier for the package.                                                       |
-| package_version         | The version of the database's format: '0.2.0' and later count 'channel_opened' in `activity` for the channels of `guild_channels_data`, '0.3.0' and later have `guilds.member_count`, '0.4.0' and later have `group_dm_channels_data` and `group_dm_members`, '0.1.0' has none of these. |
+| package_version         | The version of the database's format: '0.2.0' and later count 'channel_opened' in `activity` for the channels of `guild_channels_data`, '0.3.0' and later have `guilds.member_count`, '0.4.0' and later have `group_dm_channels_data` and `group_dm_members`, '0.5.1' and later have `has_account`, '0.1.0' has none of these. |
 | package_owner_id        | The ID of the user who owns the package.                                                    |
-| package_owner_name      | The username of the package owner.                                                           |
+| package_owner_name      | The username of the package owner, empty for an export without "Account".                    |
 | package_owner_display_name | The display name of the package owner.                                                    |
 | package_owner_avatar_url | The URL of the package owner's avatar image.                                                |
 | package_is_partial      | Indicates if the package is partial (1 for true, 0 for false).                               |
 | activity_stream         | The activity stream read: 'analytics', 'reporting' (a reduced stream, which lacks a dozen event types), or NULL when the package has none. Absent from databases processed before it existed. |
+| has_account             | 0 for an export without "Account": the owner's id then comes from the Activities profile or the DMs, and the owner's name and avatar, friends' names and avatars, and payments are unknown. 1 otherwise. Absent from databases before '0.5.1', which all had it. |
 
 ---
 

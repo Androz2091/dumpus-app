@@ -34,7 +34,7 @@ export default function Stats() {
     totalSessionDuration,
   } = useUsageStatsData();
   const { t } = useTranslation();
-  const { package_is_partial } = useSelectedPackage();
+  const { package_is_partial, has_account } = useSelectedPackage();
   const { count: serverCount, joinedInRange } = servers();
 
   const data: {
@@ -65,14 +65,17 @@ export default function Stats() {
       description: t("stats.knownUsersDesc"),
       icon: UsersIcon,
     },
-    {
-      value: formatMoney(spentMoney() || 0),
-      title: t("stats.spentMoney"),
-      description: t("stats.spentMoneyDesc", {
-        context: (spentMoney() || 0) > 0 ? "positive" : "empty",
-      }),
-      icon: BanknotesIcon,
-    },
+    // Payments are in the "Account" folder.
+    has_account === 0
+      ? null
+      : {
+          value: formatMoney(spentMoney() || 0),
+          title: t("stats.spentMoney"),
+          description: t("stats.spentMoneyDesc", {
+            context: (spentMoney() || 0) > 0 ? "positive" : "empty",
+          }),
+          icon: BanknotesIcon,
+        },
     package_is_partial
       ? null
       : {

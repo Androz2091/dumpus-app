@@ -24,6 +24,9 @@ var (
 		{StreamAnalytics, regexp.MustCompile(`/analytics.*\.json$`)},
 		{StreamReporting, regexp.MustCompile(`/reporting.*\.json$`)},
 	}
+	// The profile Discord's Activities keep of the account, for eg.
+	// `Activities/Activities_1/users/user.json`.
+	activitiesUserRe = regexp.MustCompile(`^[^/]+/[^/]+/users/user\.json$`)
 )
 
 type entries struct {
@@ -44,6 +47,7 @@ func indexEntries(zr *zip.Reader) *entries {
 // or payments path is empty when there is no candidate.
 type layout struct {
 	user, activity                        string
+	activitiesUser                        string         // looked for without user, for the owner's id
 	stream                                ActivityStream // the activity entry's stream, see activityStreams
 	serversIndex, messagesIndex, payments string
 	channels                              []string // channel.json entries
@@ -60,8 +64,10 @@ func (e *entries) layout() layout {
 	l.activity, l.stream = e.activityStream()
 	if l.user != "" {
 		l.payments = l.user[:strings.LastIndexByte(l.user, '/')] + "/user_data_exports/discord_billing/payments.json"
+	} else {
+		l.activitiesUser = e.firstFromRoot(activitiesUserRe, messagesRoot)
 	}
-	l.channels, l.duplicates = e.channelFolders(messagesRoot, l.user, l.activity, l.serversIndex, l.messagesIndex, l.payments)
+	l.channels, l.duplicates = e.channelFolders(messagesRoot, l.user, l.activitiesUser, l.activity, l.serversIndex, l.messagesIndex, l.payments)
 	return l
 }
 
@@ -75,6 +81,7 @@ func (e *entries) readOrder(l *layout) []*zip.File {
 		}
 	}
 	add(l.user)
+	add(l.activitiesUser)
 	add(l.activity)
 	add(l.serversIndex)
 	add(l.messagesIndex)
@@ -110,7 +117,13 @@ func parentOfParent(name string) string {
 // deeper one, like `Activities/Activities_1/users/user.json`, isn't the
 // account's.
 func (e *entries) userEntry(messagesRoot string) string {
-	if name := e.first(userEntryRe.MatchString); name != "" {
+	return e.firstFromRoot(userEntryRe, messagesRoot)
+}
+
+// firstFromRoot is the first entry re matches, else the first it matches from
+// the folder above the messages folder, see userEntry.
+func (e *entries) firstFromRoot(re *regexp.Regexp, messagesRoot string) string {
+	if name := e.first(re.MatchString); name != "" {
 		return name
 	}
 	i := strings.LastIndexByte(messagesRoot, '/')
@@ -120,7 +133,7 @@ func (e *entries) userEntry(messagesRoot string) string {
 	root := messagesRoot[:i+1]
 	return e.first(func(name string) bool {
 		rest, ok := strings.CutPrefix(name, root)
-		return ok && userEntryRe.MatchString(rest)
+		return ok && re.MatchString(rest)
 	})
 }
 

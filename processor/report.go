@@ -27,8 +27,8 @@ type Report struct {
 	Issues    []Issue `json:"issues"`
 	Counts    Counts  `json:"counts"`
 	TimingsMS Timings `json:"timings_ms"`
-	// Shape is set when the package has no `user.json` where one is read: it
-	// tells an export without "Account" from one laid out another way.
+	// Shape is set when the package fails without the owner's id: it tells an
+	// export without "Account" from one laid out another way.
 	Shape *Shape `json:"shape,omitempty"`
 }
 
@@ -40,8 +40,8 @@ func newReport() *Report {
 type Shape struct {
 	Entries    int `json:"entries"`
 	TopFolders int `json:"top_folders"`
-	// UserFiles has the depth of each entry named `user.json` in any case;
-	// only depth 1, as in `Account/user.json`, is read.
+	// UserFiles has the depth of each entry named `user.json` in any case, for
+	// eg. 1 for `Account/user.json` and 3 for the Activities profile.
 	UserFiles []int `json:"user_files"`
 	Channels  int   `json:"channels"`
 	Guilds    int   `json:"guilds"`
