@@ -7,7 +7,7 @@ import DetailCard from "~/components/data/DetailCard";
 import useTopChannelsData from "~/hooks/data/use-top-channels-data";
 import { useAppStore } from "~/stores";
 import { firstCharFromUnicode } from "~/utils";
-import { iconColor } from "~/utils/discord";
+import { channelName, guildName, iconColor } from "~/utils/discord";
 import { formatNumber } from "~/utils/format";
 import LoadMore from "../../_components/LoadMore";
 import { useTranslation } from "~/i18n/client";
@@ -47,10 +47,16 @@ export default function TopChannelsList() {
                 },
               }}
               rank={channel.rank}
-              title={"#" + channel.channel_name}
-              description={`${channel.guild_name} · ${formatNumber(
-                channel.message_count,
-              )} ${t("stats.messagesSent")}`}
+              title={"#" + channelName(channel, t)}
+              description={`${guildName(
+                {
+                  guild_name: channel.guild_name,
+                  from_activity: channel.guild_from_activity,
+                },
+                t,
+              )} · ${formatNumber(channel.message_count)} ${t(
+                "stats.messagesSent",
+              )}`}
               leftSlot={
                 <div
                   className="relative flex aspect-square w-10 items-center justify-center rounded-lg text-2xl font-bold text-gray-950 uppercase"
@@ -60,7 +66,7 @@ export default function TopChannelsList() {
                     ),
                   }}
                 >
-                  <div>{firstCharFromUnicode(channel.channel_name)}</div>
+                  <div>{firstCharFromUnicode(channelName(channel, t))}</div>
                 </div>
               }
               rightIcon={ChevronRightIcon}

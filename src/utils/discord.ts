@@ -1,9 +1,39 @@
 import CRC32 from "crc-32";
 import type { TFunction } from "i18next";
 import type { Range } from "~/types";
-import type { GroupDmChannelsData } from "~/types/sql";
+import type {
+  GroupDmChannelsData,
+  Guild,
+  GuildChannelsData,
+} from "~/types/sql";
 import { tailwindColors } from ".";
 import { formatNumber } from "./format";
+
+/**
+ * A guild channel's name, without its "#", or what stands for a channel the
+ * export lacks, counted from the activity.
+ */
+export function channelName(
+  channel: Pick<GuildChannelsData, "channel_name" | "from_activity">,
+  t: TFunction,
+) {
+  return channel.from_activity
+    ? t("fromActivity.deletedChannel")
+    : channel.channel_name;
+}
+
+/**
+ * A server's name, or what stands for a server the export lacks, known only
+ * from the activity of its deleted channels.
+ */
+export function guildName(
+  guild: Pick<Guild, "guild_name" | "from_activity">,
+  t: TFunction,
+) {
+  return guild.from_activity
+    ? t("fromActivity.unknownServer")
+    : guild.guild_name;
+}
 
 /** A DM with a deleted account has no user id, see `DM_KEY`. */
 export function isUserID(id: string) {

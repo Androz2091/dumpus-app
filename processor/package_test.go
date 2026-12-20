@@ -85,7 +85,22 @@ const (
 	bareGroup = "400000000000000010"
 	app       = "600000000000000001"
 	voiceChan = "700000000000000001"
+	// Channels and a guild the export lacks, known from `send_message`.
+	deleted   = "400000000000000011"
+	elsewhere = "400000000000000012"
+	leftGroup = "400000000000000013"
+	guildGone = "300000000000000003"
 )
+
+// sent is a `send_message` with a message id made at 2021-04-06T15:00:00Z,
+// plus minutes.
+func sent(channel, server string, minutes int) string {
+	kv := []string{"channel", `"` + channel + `"`, "message_id", `"` + strconv.Itoa(829007541043200000+minutes*60_000<<22) + `"`}
+	if server != "" {
+		kv = append(kv, "server", `"`+server+`"`)
+	}
+	return event("send_message", kv...)
+}
 
 var userJSON = `{
   "id": "` + ownerID + `", "username": "owner_user", "global_name": "Owner Name",
@@ -176,6 +191,14 @@ var activityLines = lines(
 	event("channel_opened", "timestamp", ts("2021-04-06T09:00:00.000Z"), "channel_id", `"`+dmFriend+`"`),
 	event("some_unused_event", "timestamp", ts("2021-04-06T09:00:00.000Z")),
 	`{"no_event_type": true}`,
+	// The export counts the messages of every channel it has a folder for,
+	// those the index leaves out included. Exports repeat some lines.
+	sent(unindexed, guildOne, 0),
+	sent(deleted, guildOne, 0),
+	sent(deleted, guildOne, 30),
+	sent(deleted, guildOne, 30),
+	sent(elsewhere, guildGone, 11*60),
+	sent(leftGroup, "", 45),
 )
 
 // fullPackage is a package with every section, in the given folders.
@@ -255,8 +278,8 @@ func tables(m *Model) map[string][]string {
 			ptr(r.DisplayName), ptr(r.UserAvatarURL), r.TotalMessageCount, r.TotalVoiceChannelDuration, r.SentimentScore))
 	}
 	for _, r := range m.GuildChannels {
-		add("guild_channels_data", fmt.Sprintf("%s|%s|%s|%d|%d", r.ChannelID, ptr(r.GuildID), r.ChannelName,
-			r.TotalMessageCount, r.TotalVoiceChannelDuration))
+		add("guild_channels_data", fmt.Sprintf("%s|%s|%s|%d|%d|%v", r.ChannelID, ptr(r.GuildID), r.ChannelName,
+			r.TotalMessageCount, r.TotalVoiceChannelDuration, r.FromActivity))
 	}
 	for _, r := range m.GroupDMChannels {
 		add("group_dm_channels_data", fmt.Sprintf("%s|%s|%d|%d", r.ChannelID, ptr(r.ChannelName), r.MemberCount, r.TotalMessageCount))
@@ -270,7 +293,7 @@ func tables(m *Model) map[string][]string {
 		if r.MemberCount != nil {
 			members = strconv.FormatInt(*r.MemberCount, 10)
 		}
-		add("guilds", fmt.Sprintf("%s|%s|%d|%s", r.GuildID, ptr(r.GuildName), r.TotalMessageCount, members))
+		add("guilds", fmt.Sprintf("%s|%s|%d|%s|%v", r.GuildID, ptr(r.GuildName), r.TotalMessageCount, members, r.FromActivity))
 	}
 	for _, r := range m.Payments {
 		add("payments", fmt.Sprintf("%s|%s|%s|%s|%s", ptr(r.PaymentID), r.PaymentDate, amount(r.Amount), ptr(r.Currency), ptr(r.Description)))
@@ -304,6 +327,9 @@ var messageSentRows = []string{
 	"message_sent|2021-04-06|12|1|" + group + "|NULL|NULL|NULL|NULL",
 	"message_sent|2021-04-07|10|2|" + pairGroup + "|NULL|NULL|NULL|NULL",
 	"message_sent|2021-04-08|9|1|" + bareGroup + "|NULL|NULL|NULL|NULL",
+	"message_sent|2021-04-06|15|2|" + deleted + "|" + guildOne + "|NULL|NULL|NULL",
+	"message_sent|2021-04-07|2|1|" + elsewhere + "|" + guildGone + "|NULL|NULL|NULL",
+	"message_sent|2021-04-06|15|1|" + leftGroup + "|NULL|NULL|NULL|NULL",
 }
 
 var eventRows = []string{
@@ -330,9 +356,11 @@ func fullTables() map[string][]string {
 			dmOther+"|"+stranger+"|stranger|NULL|NULL|1|0|0.5",
 		),
 		"guild_channels_data": sorted(
-			general+"|"+guildOne+"|general|2|0",
+			general+"|"+guildOne+"|general|2|0|false",
 			// The cut drops the last five characters wherever "#0000" is.
-			news+"|"+guildTwo+"|news#000|1|0",
+			news+"|"+guildTwo+"|news#000|1|0|false",
+			deleted+"|"+guildOne+"|deleted-channel|2|0|true",
+			elsewhere+"|"+guildGone+"|deleted-channel|1|0|true",
 		),
 		// An unnamed group has no name, whatever the index calls it.
 		"group_dm_channels_data": sorted(group+"|Group Chat|2|1", pairGroup+"|NULL|1|2", bareGroup+"|NULL|0|1"),
@@ -341,13 +369,17 @@ func fullTables() map[string][]string {
 			// Not a friend: the name of the owner's DM with them.
 			pairGroup+"|"+stranger+"|stranger|NULL|NULL",
 		),
-		// Guild One counts the channel missing from the index, and has the
-		// member count of its latest opening, not of its last line.
-		"guilds":         sorted(guildOne+"|Guild One|7|42", guildTwo+"|Guild Two|1|NULL"),
+		// Guild One counts the channel missing from the index and the deleted
+		// one, and has the member count of its latest opening, not of its
+		// last line.
+		"guilds": sorted(
+			guildOne+"|Guild One|9|42|false", guildTwo+"|Guild Two|1|NULL|false",
+			guildGone+"|Unknown server|1|NULL|true",
+		),
 		"payments":       sorted("p1|2022-03-04|999|usd|Nitro", "p4|2022-12-31|4.5|eur|Boost"),
 		"sessions":       {"90|1617703200.0|1617708600.0|Windows"},
 		"voice_sessions": {voiceChan + "|" + guildOne + "|44|1617739260.0|1617741900.0"},
-		"package_data": {"pkg-test|0.4.0|" + ownerID + "|owner_user|Owner Name|https://cdn.discordapp.com/avatars/" +
+		"package_data": {"pkg-test|0.5.0|" + ownerID + "|owner_user|Owner Name|https://cdn.discordapp.com/avatars/" +
 			ownerID + "/a_ownerhash.gif|false|analytics"},
 	}
 }

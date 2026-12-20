@@ -6,7 +6,7 @@ import { SimpleIconsDiscord } from "~/components/icons";
 import type { Guild } from "~/types/sql";
 import useWidgetAPI from "~/hooks/use-widget-api";
 import { useQuery } from "@tanstack/react-query";
-import { iconColor } from "~/utils/discord";
+import { guildName, iconColor } from "~/utils/discord";
 import { firstCharFromUnicode } from "~/utils";
 import DiscordImage from "~/components/DiscordImage";
 import { useTranslation } from "~/i18n/client";
@@ -40,7 +40,7 @@ export default function Profile({
       description={t("members", {
         value: formatNumber(members, { notation: "standard" }),
       })}
-      title={guild.guild_name}
+      title={guildName(guild, t)}
       imageSlot={
         isSuccess && data.error === undefined ? (
           <div className="relative aspect-square w-16 sm:w-32">
@@ -58,7 +58,7 @@ export default function Profile({
               backgroundColor: iconColor(guild.guild_id),
             }}
           >
-            <div>{firstCharFromUnicode(guild.guild_name)}</div>
+            <div>{firstCharFromUnicode(guildName(guild, t))}</div>
           </div>
         )
       }

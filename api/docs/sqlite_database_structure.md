@@ -45,6 +45,7 @@ Before '0.4.0', a group DM listing two recipients was also written here, as a DM
 | channel_name            | The name of the channel.                                                                     |
 | total_message_count     | The total number of messages sent in the guild channel.                                      |
 | total_voice_channel_duration | The total duration (in minutes) spent in the voice channel, if applicable.               |
+| from_activity           | 1 for a channel the export has no folder for, most likely deleted: its messages are counted from the activity's `send_message` events, which replies don't fire, and its `channel_name` is `deleted-channel`. 0 otherwise. Absent from databases before '0.5.0'. |
 
 ---
 
@@ -55,6 +56,7 @@ Before '0.4.0', a group DM listing two recipients was also written here, as a DM
 | guild_name              | The name of the guild.                                                                         |
 | total_message_count     | The total number of messages sent across all channels in the guild.                          |
 | member_count            | The guild's member count in its latest `channel_opened` event (Discord's `guild_size_total`), NULL when none carries one. Absent from databases before '0.3.0'. |
+| from_activity           | 1 for a guild missing from the servers index, one the owner left or that was deleted, known only from the `send_message` events of its channels the export lacks: its `guild_name` is `Unknown server`. 0 otherwise. Absent from databases before '0.5.0'. |
 
 ---
 

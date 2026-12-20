@@ -7,7 +7,7 @@ import useRelatedGuild from "~/hooks/data/use-related-guild";
 import { useTranslation } from "~/i18n/client";
 import type { Guild } from "~/types/sql";
 import { firstCharFromUnicode } from "~/utils";
-import { iconColor } from "~/utils/discord";
+import { guildName, iconColor } from "~/utils/discord";
 import { formatNumber } from "~/utils/format";
 
 export default function RelatedGuild({
@@ -31,7 +31,7 @@ export default function RelatedGuild({
               redirect: `/top/channels/details/?id=${channelID}`,
             },
           }}
-          title={guild.guild_name}
+          title={guildName(guild, t)}
           description={`${formatNumber(messagesCount)} ${t(
             "stats.messagesSent",
           )}`}
@@ -42,7 +42,7 @@ export default function RelatedGuild({
                 backgroundColor: iconColor(guild.guild_id),
               }}
             >
-              <div>{firstCharFromUnicode(guild.guild_name)}</div>
+              <div>{firstCharFromUnicode(guildName(guild, t))}</div>
             </div>
           }
           rightIcon={ChevronRightIcon}
