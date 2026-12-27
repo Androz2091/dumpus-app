@@ -95,6 +95,14 @@
       "method": "Method {{n}}",
       "noPackageYet": "No package yet?",
       "recommended": "Recommended",
+      "reminder": {
+        "set": "Remind me in a few days",
+        "next": "Next reminder: {{- date}}.",
+        "cancel": "Cancel the reminder",
+        "refused": "Notifications are off for Dumpus. Allow them in your phone's settings, then try again.",
+        "title": "Did Discord's email arrive?",
+        "body": "Paste its link in Dumpus to see your stats."
+      },
       "methods": {
         "link": {
           "title": "Enter your Discord link",
