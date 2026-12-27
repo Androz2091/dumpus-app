@@ -20,6 +20,16 @@
                 >
                     <li><router-link to="/" class="hover:text-brand-200">Home</router-link></li>
                     <li>
+                        <router-link to="/discord-stats" class="hover:text-brand-200"
+                            >Your Discord stats</router-link
+                        >
+                    </li>
+                    <li>
+                        <router-link to="/discord-wrapped" class="hover:text-brand-200"
+                            >Discord Wrapped</router-link
+                        >
+                    </li>
+                    <li>
                         <a
                             href="https://github.com/Androz2091/dumpus-app/releases"
                             target="_blank"

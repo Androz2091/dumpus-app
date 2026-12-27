@@ -126,3 +126,13 @@
         </p>
     </article>
 </template>
+
+<script setup lang="ts">
+import { usePage } from '@/page';
+
+usePage(
+    '/legal/privacy',
+    'Privacy Policy | Dumpus',
+    'What Dumpus does with your Discord data package, what it keeps and for how long.'
+);
+</script>
