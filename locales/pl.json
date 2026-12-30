@@ -61,8 +61,10 @@
       },
       "steps": {
         "settings": "Otwórz swoje ustawienia Discord",
-        "privacy": "Otwórz zakładkę \"Prywatność i bezpieczeństwo\"",
-        "request": "Kliknij na \"Zażądaj dane\""
+        "privacy": "Otwórz zakładkę \"Dane i prywatność\"",
+        "request": "Kliknij na \"Zażądaj danych\"",
+        "request_phone": "Kliknij na \"Zażądaj wszystkich moich danych\"",
+        "select": "Zaznacz \"Konto\", \"Twoja aktywność\", \"Wiadomości\" i \"Serwery\""
       }
     },
     "access": {

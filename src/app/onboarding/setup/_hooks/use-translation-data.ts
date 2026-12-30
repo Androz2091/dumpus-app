@@ -5,7 +5,6 @@ import i18next from "i18next";
 import { useMemo } from "react";
 import { SimpleIconsAndroid, SimpleIconsIos } from "~/components/icons";
 import { useTranslation } from "~/i18n/client";
-import { fallbackLocale } from "~/i18n/settings";
 import type { Icon } from "~/types";
 
 const icons: Record<string, Icon> = {
@@ -13,6 +12,8 @@ const icons: Record<string, Icon> = {
   ios: SimpleIconsIos,
   desktop: ComputerDesktopIcon,
 };
+
+const STEPS = ["settings", "privacy", "request", "select"] as const;
 
 /** The steps with a screenshot in `public/assets/onboarding/`. */
 const SCREENSHOTS = new Set(["settings", "privacy", "request"]);
@@ -34,13 +35,6 @@ export default function useTranslationData() {
     const osDisplays = t("onboarding.setup.osDisplays", {
       returnObjects: true,
     });
-    // English's steps, each read on its own: a language's `steps` object,
-    // read whole, has only the steps it was translated with.
-    const english = t("onboarding.setup.steps", {
-      returnObjects: true,
-      lng: fallbackLocale,
-    });
-    const steps = Object.keys(english) as (keyof typeof english)[];
     const data: Data[] = [];
     for (const [os, display] of Object.entries(osDisplays)) {
       const _data: Data = {
@@ -49,9 +43,13 @@ export default function useTranslationData() {
         icon: icons[os as string],
         steps: [],
       };
-      for (const step of steps) {
+      for (const step of STEPS) {
         _data.steps.push({
-          name: t(`onboarding.setup.steps.${step}`),
+          // Discord's buttons can have another name on a phone, see
+          // `request_phone`.
+          name: t(`onboarding.setup.steps.${step}`, {
+            context: os === "desktop" ? undefined : "phone",
+          }),
           image: SCREENSHOTS.has(step)
             ? `/assets/onboarding/${i18next.language}/${os}/${step}.png`
             : undefined,
