@@ -63,7 +63,8 @@
         "settings": "Åpne Discord-innstillingene dine",
         "privacy": "Åpne fanen \"Data og personvern\"",
         "request": "Trykk på \"Be om data\"",
-        "request_phone": "Trykk på \"Be om alle dataene mine\""
+        "request_phone": "Trykk på \"Be om alle dataene mine\"",
+        "select": "Huk av for \"Konto\", \"Aktiviteten din\", \"Meldinger\" og \"Servere\""
       }
     },
     "access": {

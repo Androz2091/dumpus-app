@@ -63,7 +63,8 @@
         "settings": "तपाइको Discord setting खोल्नुहोस्",
         "privacy": "\"Data & Privacy\" tab खोल्नुहोस्",
         "request": "\"Request Data\" मा थिच्नुहोस",
-        "request_phone": "\"Request all of my data\" मा थिच्नुहोस"
+        "request_phone": "\"Request all of my data\" मा थिच्नुहोस",
+        "select": "\"Account\", \"Your Activity\", \"Messages\" र \"Servers\" मा टिक लगाउनुहोस्"
       }
     },
     "access": {

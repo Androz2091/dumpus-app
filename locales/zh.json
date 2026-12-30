@@ -63,7 +63,8 @@
         "settings": "打開您的 Discord 設置",
         "privacy": "打開“資料和隱私”標籤",
         "request": "點擊“請求資料”",
-        "request_phone": "點擊“請求我的全部資料”"
+        "request_phone": "點擊“請求我的全部資料”",
+        "select": "勾選“帳號”、“您的活動”、“訊息”和“伺服器”"
       }
     },
     "access": {

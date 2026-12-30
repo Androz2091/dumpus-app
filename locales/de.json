@@ -63,7 +63,8 @@
         "settings": "Öffne deine Discord Einstellungen",
         "privacy": "Öffne den \"Daten & Privatsphäre\" Tab",
         "request": "Klick auf \"Daten anfordern\"",
-        "request_phone": "Tippe auf \"Alle gesammelten Daten anfordern\""
+        "request_phone": "Tippe auf \"Alle gesammelten Daten anfordern\"",
+        "select": "Hake \"Account\", \"Deine Aktivität\", \"Nachrichten\" und \"Server\" an"
       }
     },
     "access": {

@@ -60,10 +60,11 @@
         "desktop": "Desktop"
       },
       "steps": {
-        "settings": "Open your Discord settings",
-        "privacy": "Open the \"Data & Privacy\" tab",
-        "request": "Click on \"Request Data\"",
-        "request_phone": "Tap \"Request all of my data\""
+        "settings": "Deschide setările Discord",
+        "privacy": "Deschide fila \"Date și confidențialitate\"",
+        "request": "Dă clic pe \"Solicită datele\"",
+        "request_phone": "Apasă pe \"Solicită toate datele mele\"",
+        "select": "Bifează \"Cont\", \"Activitatea ta\", \"Mesaje\" și \"Servere\""
       }
     },
     "access": {
