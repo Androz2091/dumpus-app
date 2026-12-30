@@ -109,3 +109,13 @@
         </p>
     </article>
 </template>
+
+<script setup lang="ts">
+import { usePage } from '@/page';
+
+usePage(
+    '/legal/terms',
+    'Terms & Conditions | Dumpus',
+    'The terms of use of Dumpus, the app that shows you your Discord stats.'
+);
+</script>

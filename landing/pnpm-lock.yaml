@@ -11,6 +11,9 @@ importers:
 
   .:
     dependencies:
+      '@unhead/vue':
+        specifier: ^2.1.17
+        version: 2.1.17(vue@3.5.44(typescript@6.0.3))
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3

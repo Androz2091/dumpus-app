@@ -12,16 +12,22 @@
 
 <script setup lang="ts">
 import FAQ from '@/components/FAQ.vue';
+import { usePage } from '@/page';
+
+usePage(
+    '/help',
+    'Dumpus help: your Discord data package, privacy and premium',
+    'How to get your Discord data package and open it in Dumpus, what to do when the link has expired or stats are missing, and what happens to your data.'
+);
 
 const faq: { question: string; answer: string }[] = [
     {
         question: 'How are statistics calculated?',
         answer: `
-Thanks to the GPDR law in Europe, Discord is required to let you download all
-of your data. This data package contains all of your messages, servers,
-friends, etc. You can then import this data package into Dumpus and see your
-statistics. There is of course no way for us to access your data package and 
-you can run the calculations locally as everything is open source.`,
+Thanks to the GDPR in Europe, Discord has to let you download your data. This
+data package has your messages, servers, activity and more, and Dumpus counts
+what's in it. If you paste the link from Discord's email, our server reads the
+package, then deletes it. If you open the zip file, your own device reads it.`,
     },
     {
         question: 'How can I get my Discord Data Package?',
@@ -30,15 +36,18 @@ You can get your Discord Data Package by following these steps:
 
 1. Open Discord on your phone or computer.
 2. Go to the User Settings.
-3. Go to the Privacy & Safety tab.
-4. Scroll down to the bottom and click on "Request all of my Data".`,
+3. Go to the "Data & Privacy" tab.
+4. Press "Request Data" ("Request all of my data" on a phone).
+5. Tick "Account", "Your Activity", "Messages" and "Servers", and confirm.
+
+Discord then emails you a link. [Here's the whole guide](/discord-stats).`,
     },
     {
         question: 'Can I see my statistics before I receive my data package?',
         answer: `
-You need to wait to receive your package. Discord may take up to 30 days to send
-you your data package. Once you receive it, you can upload it to Dumpus and see
-your statistics.`,
+You need to wait for your package, which Discord may take up to 30 days to send.
+In the meantime, you can look around Dumpus with its demo: it's one of the ways
+to start, next to the link.`,
     },
     {
         question: 'Is the app completely free?',
@@ -56,41 +65,28 @@ to make the calculations, consider supporting us by buying the Supporter version
     {
         question: "How can I be sure my data won't be stolen?",
         answer: `
-As I said previously, we share our entire source code on GitHub. Any developer or geek
-should take the time to build their own API instance to make sure the data don't leave
-their devices.
+Our entire source code is on GitHub, so anyone can check what Dumpus does with it, or
+run their own server.
 
-Netherless, even if you are using our free API server, we will never store or
-share your data on our servers. We took a lot of time to think about the best way to
-handle the packages, and we came up with a solution that does not allow admins to ever
-read the content of the packages.`,
+On ours, the package is deleted once it's read. We keep your statistics, encrypted with
+a key from your link that we don't keep, so we can't read them. They're deleted after 90
+days, or as soon as you delete your package in the settings.`,
     },
     {
         question: 'My stats are incorrect or incomplete?',
         answer: `
-This often happens for users who disabled Discord's tracking... "_feature_"?. You can see
-that in your Discord settings, under Privacy & Safety, and "Use data to improve
-Discord".`,
+This often happens to people who turned off "Use data to improve Discord", in their
+Discord settings under "Data & Privacy": Discord then doesn't record their activity. It
+also happens when a box wasn't ticked while asking for the package.`,
     },
     {
         question: 'I found an old package and the link expired, can I import it?',
         answer: `
-TLDR; yes, but it's very complicated.
+Yes, if you still have the zip file. In Dumpus, pick "Open your package file" instead of
+the link, and choose it.
 
-Our app communicates with our API, that downloads your package from the link you
-entered and that does the analysis. As we want to prevent abuses and malicious
-uses of our API, the link has to be an official and not expired Discord package
-link. So... how to make it work?
-
-This is the workaround:
-- Create your own Dumpus API instance and expose it to a URL (using Ngrok would work)
-- Host your package ZIP file somewhere (the hosting provider has to support direct downloads)
-- Configure your Dumpus API instance to whitelist your hosting provider domain
-- Configure the app to use your API URL as "Back-end URL"
-- Enter the package link (given by your hosting provider) in the app
-
-This might be a bit difficult to understand, but if you are a developer, you should be able to
-do it. If you are not, we suggest you wait until you receive your new package link.`,
+If you only have the link, you need to ask Discord for a new package: a link stops
+working after 30 days.`,
     },
     {
         question: 'Why Dumpus?',

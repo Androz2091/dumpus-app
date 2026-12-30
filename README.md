@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/readme/hero.webp" alt="Five Dumpus share cards for a made-up account: 177,088 messages sent, top DMs, a 7-year recap, top servers and a 10 PM peak hour" width="100%">
+  <img src=".github/readme/hero.webp" alt="Five Dumpus share cards for a made-up account: 183,292 messages sent, top DMs, a 7-year recap, top servers and a 10 PM peak hour" width="100%">
 </p>
 
 <h1 align="center">Dumpus</h1>
@@ -25,7 +25,7 @@
     <td align="center" width="25%"><img src=".github/readme/overview.webp" alt="The overview of a made-up account: messages sent, most active DMs and servers"></td>
     <td align="center" width="25%"><img src=".github/readme/top.webp" alt="The top DMs of a made-up account"></td>
     <td align="center" width="25%"><img src=".github/readme/stats.webp" alt="Charts of messages sent and minutes on Discord over seven years"></td>
-    <td align="center" width="25%"><img src=".github/readme/details.webp" alt="A friend's page: messages, top chat hour, sentiment and activity over time"></td>
+    <td align="center" width="25%"><img src=".github/readme/details.webp" alt="A friend's page: messages, top chat hour and activity over time"></td>
   </tr>
   <tr>
     <td align="center">Your numbers at a glance</td>

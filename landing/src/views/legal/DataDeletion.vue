@@ -21,3 +21,13 @@
         </p>
     </article>
 </template>
+
+<script setup lang="ts">
+import { usePage } from '@/page';
+
+usePage(
+    '/legal/data-deletion',
+    'Data Deletion | Dumpus',
+    "Two ways to permanently delete your data from Dumpus's servers."
+);
+</script>

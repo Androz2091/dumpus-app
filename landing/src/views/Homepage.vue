@@ -167,7 +167,7 @@
         </div>
     </section>
 
-    <section class="pb-16 sm:pb-24">
+    <section id="privacy" class="pb-16 sm:pb-24">
         <div
             class="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:items-center lg:gap-16"
         >
@@ -207,62 +207,43 @@
 
     <section class="pb-20 sm:pb-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
-            <div
-                class="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-brand-700 via-brand-900 to-gray-950 px-6 py-14 text-center ring-1 ring-brand-400/20 sm:px-12 sm:py-20"
-            >
-                <img
-                    src="@/assets/img/facets.svg"
-                    alt=""
-                    aria-hidden="true"
-                    class="absolute inset-0 -z-10 size-full object-cover opacity-80"
-                />
-                <h2 class="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">Get your recap</h2>
-                <p class="mx-auto mt-4 max-w-xl text-lg text-brand-100">
-                    Free on iOS, Android and the web. Ask Discord for your data package, and Dumpus
-                    does the rest.
-                </p>
-                <StoreBadges class="mt-8 justify-center" />
-            </div>
+            <GetDumpus title="Get your recap" />
         </div>
     </section>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import GetDumpus from '@/components/GetDumpus.vue';
 import Icon from '@/components/Icon.vue';
 import { type IconName } from '@/components/icons';
 import StoreBadges from '@/components/StoreBadges.vue';
+import { image } from '@/images';
+import { usePage } from '@/page';
 
-const webp = import.meta.glob<string>('../assets/img/{cards,app}/*.webp', {
-    eager: true,
-    import: 'default',
-});
-const png = import.meta.glob<string>('../assets/img/{cards,app}/*.png', {
-    eager: true,
-    import: 'default',
-});
-const image = (path: string) => ({
-    webp: webp[`../assets/img/${path}.webp`],
-    png: png[`../assets/img/${path}.png`],
-});
+usePage(
+    '/',
+    'Dumpus: your Discord stats, any time of the year',
+    "See how many messages you've sent on Discord, who you talk to the most, your top servers and your hours online. Free on iOS, Android and the web."
+);
 
 // The app's own cards and screens, on a made-up account.
 const cards = [
     ['01-cover', 'Cover card: 7 years of Discord, unpacked, for Nova'],
-    ['02-messages', 'Messages card: 177,088 messages, 64 a day since 2019, busiest in April 2020'],
+    ['02-messages', 'Messages card: 183,292 messages, 66 a day since 2019, busiest in April 2020'],
     [
         '03-top-dms',
         'Top DMs card: Maya first with 15,118 messages, then Jordan, Theo, Noor and Riley',
     ],
     [
         '04-top-servers',
-        'Top servers card: Snack Club first with 27,311 messages, then Late Night Lofi, Cozy Corner, Game Night and Pixel Garden',
+        'Top servers card: Snack Club first with 26,743 messages, then Late Night Lofi, Cozy Corner, Game Night and Pixel Garden',
     ],
     [
         '05-peak-hour',
-        'Peak hour card: 10 PM, a night owl, with 57% of messages between 9 PM and 4 AM',
+        'Peak hour card: 10 PM, a night owl, with 58% of messages between 9 PM and 4 AM',
     ],
-    ['06-time', 'Time card: 4,215 hours on Discord, 16,210 app opens, 432 hours in voice'],
+    ['06-time', 'Time card: 4,217 hours on Discord, 16,210 app opens, 432 hours in voice'],
     ['07-habits', 'Little habits card: reactions, edited messages, notifications and more'],
     ['08-summary', 'Summary card: the main numbers, top DMs and top servers'],
     ['09-summary-square', 'Square summary card: the main numbers, top DMs and top servers'],
@@ -295,7 +276,7 @@ const shots = [
     [
         'details',
         'A page for each of them',
-        "A friend's page: messages, top chat hour and sentiment",
+        "A friend's page: messages, top chat hour and activity over time",
     ],
 ].map(([name, caption, alt]) => ({ name, caption, alt, ...image(`app/${name}`) }));
 
@@ -335,11 +316,11 @@ const features: { icon: IconName; title: string; text: string }[] = [
 const privacy: { icon: IconName; text: string }[] = [
     {
         icon: 'download',
-        text: "You paste the link from Discord's email. Our server downloads your package, turns it into a database, and deletes the zip.",
+        text: "You paste the link from Discord's email. Our server downloads your package, turns it into a database, and deletes the zip. Or you open the zip itself, and it never leaves your device.",
     },
     {
         icon: 'key',
-        text: "It stores that database encrypted with a key from your link, and deletes the link once processing starts, so what it keeps can't be read without your link. The app decrypts it on your device.",
+        text: "It stores that database encrypted with a key from your link, and deletes the link once processing starts, so what it keeps can't be read without your link. For a zip, the key is made on your device. The app decrypts it there.",
     },
     {
         icon: 'trash',

@@ -22,6 +22,16 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('./views/legal/DataDeletion.vue'),
     },
     {
+        path: '/discord-stats',
+        name: 'discord-stats',
+        component: () => import('./views/DiscordStats.vue'),
+    },
+    {
+        path: '/discord-wrapped',
+        name: 'discord-wrapped',
+        component: () => import('./views/DiscordWrapped.vue'),
+    },
+    {
         path: '/help',
         name: 'help',
         component: () => import('./views/Help.vue'),
