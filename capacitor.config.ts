@@ -57,5 +57,10 @@ export default {
     SystemBars: {
       insetsHandling: "disable",
     },
+    // Android only: a white shape on a disc of the brand's colour.
+    LocalNotifications: {
+      smallIcon: "ic_stat_dumpus",
+      iconColor: "#0ea5e9",
+    },
   },
 } satisfies CapacitorConfig;

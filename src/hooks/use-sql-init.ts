@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import initSqlJs from "sql.js";
 import { useShallow } from "zustand/react/shallow";
+import { cancelReminders } from "~/capacitor/reminder";
 import packageAPI from "~/hooks/use-package-api";
 import { useAppStore } from "~/stores";
 import type { PackageData } from "~/types/sql";
@@ -204,6 +205,8 @@ export default function useSQLInit() {
       } else {
         addPackage(newPackage);
       }
+      // The demo is what people look at while they wait for theirs.
+      if (newPackage.package_id !== "demo") cancelReminders();
       setSelectedID(id);
       setTimeRange("lifetime");
     }

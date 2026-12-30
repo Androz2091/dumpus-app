@@ -7,6 +7,8 @@ PODS:
   - CapacitorFilesystem (8.1.5):
     - Capacitor
     - IONFilesystemLib (= 2.0.1)
+  - CapacitorLocalNotifications (8.3.2):
+    - Capacitor
   - CapacitorNetwork (8.0.1):
     - Capacitor
   - CapacitorPluginSafeArea (5.0.1):
@@ -28,6 +30,7 @@ DEPENDENCIES:
   - "CapacitorApp (from `../../node_modules/.pnpm/@capacitor+app@8.1.2_@capacitor+core@8.6.0/node_modules/@capacitor/app`)"
   - "CapacitorCordova (from `../../node_modules/.pnpm/@capacitor+ios@8.6.0_@capacitor+core@8.6.0/node_modules/@capacitor/ios`)"
   - "CapacitorFilesystem (from `../../node_modules/.pnpm/@capacitor+filesystem@8.1.5_@capacitor+core@8.6.0/node_modules/@capacitor/filesystem`)"
+  - "CapacitorLocalNotifications (from `../../node_modules/.pnpm/@capacitor+local-notifications@8.3.2_@capacitor+core@8.6.0/node_modules/@capacitor/local-notifications`)"
   - "CapacitorNetwork (from `../../node_modules/.pnpm/@capacitor+network@8.0.1_@capacitor+core@8.6.0/node_modules/@capacitor/network`)"
   - "CapacitorPluginSafeArea (from `../../node_modules/.pnpm/capacitor-plugin-safe-area@5.0.1_@capacitor+core@8.6.0/node_modules/capacitor-plugin-safe-area`)"
   - "CapacitorShare (from `../../node_modules/.pnpm/@capacitor+share@8.0.3_@capacitor+core@8.6.0/node_modules/@capacitor/share`)"
@@ -49,6 +52,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/.pnpm/@capacitor+ios@8.6.0_@capacitor+core@8.6.0/node_modules/@capacitor/ios"
   CapacitorFilesystem:
     :path: "../../node_modules/.pnpm/@capacitor+filesystem@8.1.5_@capacitor+core@8.6.0/node_modules/@capacitor/filesystem"
+  CapacitorLocalNotifications:
+    :path: "../../node_modules/.pnpm/@capacitor+local-notifications@8.3.2_@capacitor+core@8.6.0/node_modules/@capacitor/local-notifications"
   CapacitorNetwork:
     :path: "../../node_modules/.pnpm/@capacitor+network@8.0.1_@capacitor+core@8.6.0/node_modules/@capacitor/network"
   CapacitorPluginSafeArea:
@@ -69,6 +74,7 @@ SPEC CHECKSUMS:
   CapacitorApp: 7b7e43debe505bc61beedb83796aa1368c86078b
   CapacitorCordova: 922f0a94dae286165215f0c7cf16fbde662d5ee4
   CapacitorFilesystem: e3bc7123acb1554df1b7b099fa5847064b9e1bd4
+  CapacitorLocalNotifications: 9c0f1fc7a2390ddd853d1d3052fe2ae9e6db096b
   CapacitorNetwork: 8812ce60d11fb63d8f2e4ba51a49b2e59892ebe2
   CapacitorPluginSafeArea: 874619c00586248f1694210e72038123d422c2d9
   CapacitorShare: 5b5e53347556bee89ae6163ed20b5b3c25fe75f1
@@ -78,6 +84,6 @@ SPEC CHECKSUMS:
   HugotomaziCapacitorNavigationBar: d56bded81461cc38cd071727126e7298002ff2b5
   IONFilesystemLib: 306469e4c563f61de82d7bca2bbfed9e64d1b2d2
 
-PODFILE CHECKSUM: d10d7ae0aa4043b49ad1860cd1f8f2953a95701f
+PODFILE CHECKSUM: 4ef6658066601205b5c057ed412e0eb429cb62ea
 
 COCOAPODS: 1.17.0

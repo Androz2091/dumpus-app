@@ -4,6 +4,7 @@ import { useMount } from "react-use";
 import { useTranslation } from "~/i18n/client";
 import { useAppStore } from "~/stores";
 import Methods from "./_components/Methods";
+import Reminder from "./_components/Reminder";
 
 export default function Page() {
   const { t } = useTranslation();
@@ -29,6 +30,7 @@ export default function Page() {
       <div className="max-w-xs text-center">
         <p className="text-gray-400">{t("onboarding.shared.30DaysDelay")}</p>
       </div>
+      <Reminder />
     </div>
   );
 }

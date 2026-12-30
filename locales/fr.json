@@ -96,6 +96,14 @@
       "method": "Méthode {{n}}",
       "noPackageYet": "Pas encore de paquet ?",
       "recommended": "Recommandé",
+      "reminder": {
+        "set": "Me le rappeler plus tard",
+        "next": "Prochain rappel : {{- date}}.",
+        "cancel": "Annuler le rappel",
+        "refused": "Les notifications de Dumpus sont désactivées. Autorisez-les dans les réglages de votre téléphone, puis réessayez.",
+        "title": "L'e-mail de Discord est arrivé ?",
+        "body": "Collez son lien dans Dumpus pour voir vos statistiques."
+      },
       "methods": {
         "link": {
           "title": "Entrez votre lien Discord",
@@ -185,7 +193,7 @@
     "messagesSent": "messages envoyés",
     "messagesSentPerDay": "C'est environ {{- value}} messages par jour !",
     "titleMessagesSentPerDay": "Messages envoyés par jour",
-    "totalMessagesSent": "messages total envoyés",
+    "totalMessagesSent": "messages envoyés au total",
     "joinedServers": "serveurs rejoints",
     "newServers": "nouveaux serveurs",
     "joinedServersDesc": "Nous avons un vrai explorateur de serveur Discord !",
@@ -201,8 +209,8 @@
     "receivedCalls": "appels reçus",
     "topHour": "heure de pointe",
     "appStarted": "démarrages de l'appli Discord",
-    "topChatHour": "meilleures heures de chat",
-    "reactionsAdded": "réaction ajoutées",
+    "topChatHour": "heure la plus active",
+    "reactionsAdded": "réactions ajoutées",
     "channelOpenings": "salons ouverts",
     "guildJoins": "serveurs rejoints",
     "commands": "{{- value}} commandes",
