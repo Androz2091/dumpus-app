@@ -86,6 +86,7 @@
         "settings": "Ouvrez vos paramètres Discord.",
         "privacy": "Ouvrez l'onglet \"Données et confidentialité\".",
         "request": "Cliquez sur \"Demande de données\".",
+        "request_phone": "Appuyez sur \"Demander toutes mes données\".",
         "select": "Cochez \"Compte\", ainsi que votre activité, vos messages et vos serveurs."
       }
     },

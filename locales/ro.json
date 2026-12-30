@@ -62,7 +62,8 @@
       "steps": {
         "settings": "Open your Discord settings",
         "privacy": "Open the \"Data & Privacy\" tab",
-        "request": "Click on \"Request Data\""
+        "request": "Click on \"Request Data\"",
+        "request_phone": "Tap \"Request all of my data\""
       }
     },
     "access": {

@@ -62,7 +62,8 @@
       "steps": {
         "settings": "Öffne deine Discord Einstellungen",
         "privacy": "Öffne den \"Daten & Privatsphäre\" Tab",
-        "request": "Klick auf \"Alle gesammelten Daten anfordern\""
+        "request": "Klick auf \"Daten anfordern\"",
+        "request_phone": "Tippe auf \"Alle gesammelten Daten anfordern\""
       }
     },
     "access": {

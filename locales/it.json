@@ -62,7 +62,8 @@
       "steps": {
         "settings": "Apri le impostazioni di Discord",
         "privacy": "Apri la scheda \"Dati e privacy\"",
-        "request": "Clicca su \"Voglio richiedere i miei dati\""
+        "request": "Clicca su \"Voglio richiedere i miei dati\"",
+        "request_phone": "Tocca \"Richiedi tutti i miei dati e informazioni\""
       }
     },
     "access": {

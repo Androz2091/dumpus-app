@@ -85,7 +85,8 @@
       "steps": {
         "settings": "Discordの設定を開く",
         "privacy": "「データ&プライバシー」タブを開く",
-        "request": "「データをリクエスト」を押す"
+        "request": "「データをリクエストする」を押す",
+        "request_phone": "「自分のデータすべてをリクエスト」をタップする"
       }
     },
     "access": {

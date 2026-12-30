@@ -62,7 +62,8 @@
       "steps": {
         "settings": "Otwórz swoje ustawienia Discord",
         "privacy": "Otwórz zakładkę \"Dane i prywatność\"",
-        "request": "Kliknij na \"Zażądaj dane\""
+        "request": "Kliknij na \"Zażądaj danych\"",
+        "request_phone": "Kliknij na \"Zażądaj wszystkich moich danych\""
       }
     },
     "access": {

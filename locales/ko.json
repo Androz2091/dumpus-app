@@ -85,7 +85,8 @@
       "steps": {
         "settings": "Discord 설정을 여세요",
         "privacy": "\"데이터 및 개인정보\" 탭을 여세요",
-        "request": "\"데이터 요청하기\"를 누르세요"
+        "request": "\"데이터 요청하기\"를 누르세요",
+        "request_phone": "\"내 모든 데이터 요청하기\"를 누르세요"
       }
     },
     "access": {
